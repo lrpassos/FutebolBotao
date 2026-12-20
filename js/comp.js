@@ -78,7 +78,7 @@ FB.Comp = (function () {
       '<div class="row"><label>Formação</label>' + seg('sForm', FORMS().map(function (f) { return [f, f]; }), setup.form) + '</div>' +
       '<div class="row"><label>Gol só vale com "Prepare-se"</label>' + seg('sRule', [['on', 'Sim (regra oficial)'], ['off', 'Não']], setup.ruleShot ? 'on' : 'off') + '</div>' +
       '</section>' +
-      '<section class="picker" style="margin-top:14px"><div class="pk-title">Escolha seu time</div><div class="pk-grid big">' + grid + '</div></section>' +
+      '<section class="picker" style="margin-top:14px"><div class="pk-title">Escolha seu time</div><div class="pk-grid wide">' + grid + '</div></section>' +
       '<div class="play-row"><button class="ghost" id="cBack">Voltar</button><button class="big" id="cStart">Começar ▶</button></div>'
     );
     var bind = function (id, fn) { Array.prototype.forEach.call(box.querySelectorAll('#' + id + ' button'), function (b) { b.onclick = function () { fn(b.dataset.v); renderSetup(kind); }; }); };

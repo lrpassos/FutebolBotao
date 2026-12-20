@@ -170,7 +170,32 @@ body.side-hud #toast { top: 14px; }
 .mode small { display: block; font-weight: 500; font-size: 12px; opacity: .75; margin-top: 3px; }
 .mode.on { border-color: #ffe14d; background: rgba(255,225,77,.12); }
 .mode:not(.on):hover { border-color: rgba(255,255,255,.35); }
-.pk-grid.big { max-height: none; }
+.pk-grid.wide { max-height: none; }
+/* Prepare-se bloqueado: legível por cima da torcida */
+.action.prep:disabled { background: rgba(40,40,40,.92); color: #bbb; border: 2px solid rgba(255,255,255,.2); opacity: 1; box-shadow: none; }
+/* tablets (toque, 761–1366 px): botões e placar maiores para o dedo */
+@media (pointer: coarse) and (min-width: 761px) and (max-width: 1366px) {
+  .icon-btn { width: 50px; height: 50px; font-size: 16px; }
+  .icon-btn.orient-btn { min-width: 54px; font-size: 13px; }
+  .action { padding: 15px 24px; font-size: 18px; border-radius: 16px; }
+  #hint { font-size: 15px; max-width: 420px; }
+  .sb-name { font-size: 18px; }
+  .sb-chip { width: 34px; height: 34px; }
+  .sb-score { font-size: 30px; }
+  .clock { font-size: 22px; }
+  .turninfo { font-size: 15px; }
+  .hud-top { height: 66px; }
+  .hud-bottom { min-height: 82px; }
+  .seg button, .ghost { min-height: 46px; }
+  .pk-team { padding: 10px 4px; }
+  #btnReady, #btnWallYes, #btnWallNo, #btnWallDone { min-height: 52px; }
+}
+.clock { white-space: nowrap; }
+/* tablet em pé: só a sigla do time no placar, para caber tudo */
+@media (pointer: coarse) and (min-width: 761px) and (max-width: 900px) {
+  .sb-full { display: none; }
+  .hud-top { gap: 6px; padding-left: 6px; padding-right: 6px; }
+}
 .chip { vertical-align: middle; margin-right: 6px; flex: 0 0 auto; }
 .nextmatch { background: rgba(0,0,0,.35); border: 1px solid rgba(255,225,77,.4); border-radius: 16px; padding: 14px; text-align: center; display: grid; gap: 8px; justify-items: center; margin-bottom: 14px; }
 .nm-label { font-weight: 800; font-size: 13px; opacity: .85; }

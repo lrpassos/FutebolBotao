@@ -234,13 +234,6 @@ FB.R = (function () {
       ctx.translate(-k.x, -k.y);
       drawKeeper(ctx, k, team, { glow: opts.glow });
       ctx.restore();
-      if (f > 0.5) {
-        var tt = opts.t || 0;
-        for (var i = 0; i < 3; i++) {
-          var a = tt * 4 + i * TAU / 3, sx = k.x + Math.cos(a) * k.hy * 0.75, sy = k.y + Math.sin(a) * k.hy * 0.35 - k.hy * 0.2;
-          star(ctx, sx, sy, 4.5 * f, '#ffe14d');
-        }
-      }
       return;
     }
     var x = k.x - k.hx, y = k.y - k.hy, w = k.hx * 2, h = k.hy * 2;

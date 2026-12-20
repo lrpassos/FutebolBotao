@@ -33,7 +33,9 @@ FB.Game = (function () {
     }
     document.body.classList.toggle('side-hud', sideHud);
     document.body.style.setProperty('--sideW', sideW + 'px');
-    var top = sideHud ? 4 : full ? 40 : 62, bottom = sideHud ? 4 : full ? 50 : 74, side = sideHud ? sideW : full ? 0 : 6;
+    // tablet (toque): placar e botões são maiores, então reserva um pouco mais de espaço
+    var tablet = window.matchMedia && matchMedia('(pointer: coarse) and (min-width: 761px) and (max-width: 1366px)').matches;
+    var top = sideHud ? 4 : full ? 40 : tablet ? 70 : 62, bottom = sideHud ? 4 : full ? 50 : tablet ? 86 : 74, side = sideHud ? sideW : full ? 0 : 6;
     var aw = cw - side * 2, ah = ch - top - bottom;
     // posição do campo: 'auto' segue a tela; 'h' horizontal; 'v' vertical
     var portrait = sideHud ? false : G.orient === 'v' ? true : G.orient === 'h' ? false : ah > aw * 1.05;
@@ -136,7 +138,7 @@ FB.Game = (function () {
   }
 
   /* ---------- regras ---------- */
-  var KDOWN = 3;   // segundos que o goleiro fica caído
+  var KDOWN = 2;   // segundos que o goleiro fica caído
   // lateral e escanteio: não pode chutar direto para o gol
   function noDirect() { return G.restart === 'lateral' || G.restart === 'escanteio'; }
   G.noDirect = noDirect;
@@ -509,7 +511,7 @@ FB.Game = (function () {
     G.restart = kind;   // fica guardado até a cobrança (o "Posicionar" pode acabar antes)
     G.placeMode = !!G.human[G.turn];
     G.gkBall = null;
-    if (kind !== 'falta') G.foulCircle = null;
+    if (kind !== 'falta' && kind !== 'lateral') G.foulCircle = null;
   }
   function endSetPiece() { G.setPiece = null; G.placeMode = false; G.gkBall = null; G.foulCircle = null; }
 
@@ -648,6 +650,16 @@ FB.Game = (function () {
       : 'Tiro de meta para o ' + name + '!';
     G.turn = res.team; G.touches = 0; G.announced = false; G.state = 'aim'; G.prep = null;
     startSetPiece(res.kind);
+    if (res.kind === 'lateral') {
+      // lateral: adversário perto da bola vai para fora da linha pontilhada; os do mesmo time ficam onde estão
+      var bl = G.world.ball;
+      G.world.bodies.forEach(function (b) {
+        if (b.isBall || b.team === res.team) return;
+        var d = Math.hypot(b.x - bl.x, b.y - bl.y);
+        if (d < WALL_D + 1) putAway(b, bl.x, bl.y, WALL_D + 4, Math.atan2(b.y - bl.y || (bl.y < H / 2 ? 1 : -1), b.x - bl.x));
+      });
+      G.foulCircle = { x: bl.x, y: bl.y };
+    }
     toast(msg, 2600);
     updateHUD();
     maybeAI();
@@ -1171,7 +1183,7 @@ FB.Game = (function () {
     }
 
     // falta perto do gol: círculo onde o adversário não pode ficar
-    if (G.foulCircle && G.setPiece === 'falta' && (G.state === 'aim' || G.state === 'prepare') && !G.wall) {
+    if (G.foulCircle && (G.restart === 'falta' || G.restart === 'lateral') && (G.state === 'aim' || G.state === 'prepare') && !G.wall) {
       ctx.save();
       ctx.setLineDash([6, 6]); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,90,90,0.7)';
       ctx.beginPath(); ctx.arc(G.foulCircle.x, G.foulCircle.y, WALL_D, 0, Math.PI * 2); ctx.stroke();
