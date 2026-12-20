@@ -10,6 +10,7 @@ window.FB = window.FB || {};
     KHX: 8, KHY: 23,            // meia largura / meia altura do goleiro
     PEN: 110,                    // marca do pênalti
     SA_D: 55, SA_Y1: 185, SA_Y2: 455,   // pequena área
+    GK_X: 125,                   // tiro de meta / bola da defesa: longe do goleiro, com espaço para o cobrador atrás
     BA_D: 160, BA_Y1: 115, BA_Y2: 525,  // grande área
     CC: 90,                      // raio do círculo central
     FRAME: 26,                   // espessura da moldura de madeira
@@ -217,7 +218,7 @@ window.FB = window.FB || {};
       // escanteio: bola na marca da bandeirinha
       return { team: 1 - def, kind: 'escanteio', x: def === 0 ? c : W - c, y: ball.y < H / 2 ? c : H - c };
     }
-    return { team: def, kind: 'tiro', x: def === 0 ? F.SA_D + 30 : W - F.SA_D - 30, y: H / 2 };
+    return { team: def, kind: 'tiro', x: def === 0 ? F.GK_X : W - F.GK_X, y: H / 2 };
   }
 
   // Põe a bola parada no ponto e afasta botões que estejam em cima dela

@@ -221,6 +221,13 @@ FB.Game = (function () {
       G.ballDead = true;
       changeTurn(sa, 'Bola na pequena área: é da defesa!');
       G.gkBall = sa;
+      // tira a bola da frente do goleiro: vai para a beira da pequena área, com espaço para o cobrador
+      var gb = G.world.ball, gl0 = sa === 0 ? 0 : W, sd0 = sa === 0 ? 1 : -1;
+      var ys = [gb.y, gb.y - 50, gb.y + 50, H / 2, gb.y - 100, gb.y + 100];
+      for (var yi = 0; yi < ys.length; yi++) {
+        var vb = validBall(sa, gl0 + sd0 * F.GK_X, ys[yi]);
+        if (vb) { gb.x = vb.x; gb.y = vb.y; break; }
+      }
       updateHUD();
       return;
     }
@@ -524,7 +531,8 @@ FB.Game = (function () {
   }
   // posição válida para a bola: dentro da grande área do time, sem encostar em ninguém
   function validBall(team, x, y) {
-    var r = F.BALLR, x0 = team === 0 ? r : W - F.BA_D + r, x1 = team === 0 ? F.BA_D - r : W - r;
+    // não deixa a bola colada no goleiro: no mínimo GK_MIN da linha do gol (cabe o cobrador atrás)
+    var GK_MIN = 100, r = F.BALLR, x0 = team === 0 ? GK_MIN : W - F.BA_D + r, x1 = team === 0 ? F.BA_D - r : W - GK_MIN;
     x = Math.max(x0, Math.min(x1, x)); y = Math.max(F.BA_Y1 + r, Math.min(F.BA_Y2 - r, y));
     var ball = G.world.ball;
     var ok = G.world.bodies.every(function (o) { return o === ball || Math.hypot(o.x - x, o.y - y) >= o.r + r + 1; });
@@ -547,7 +555,7 @@ FB.Game = (function () {
   // IA: leva a bola para a beira da área, no lado mais livre de adversários
   function aiPlaceBall(team) {
     var gl = team === 0 ? 0 : W, side = team === 0 ? 1 : -1, best = null, bv = -1e9;
-    for (var dx = 60; dx <= F.BA_D - 20; dx += 25) {
+    for (var dx = 105; dx <= F.BA_D - 15; dx += 15) {
       for (var y = F.BA_Y1 + 30; y <= F.BA_Y2 - 30; y += 30) {
         var v = validBall(team, gl + side * dx, y); if (!v) continue;
         var dOpp = 1e9, dMine = 1e9;
@@ -727,7 +735,7 @@ FB.Game = (function () {
   }
 
   function placeGoalKick(team) {
-    var b = G.world.ball, x = team === 0 ? F.SA_D + 30 : W - F.SA_D - 30, y = H / 2;
+    var b = G.world.ball, x = team === 0 ? F.GK_X : W - F.GK_X, y = H / 2;
     var tries = [[0, 0], [0, -60], [0, 60], [40, 0], [0, -120], [0, 120], [80, -40], [80, 40]];
     for (var i = 0; i < tries.length; i++) {
       var px = x + (team === 0 ? 1 : -1) * tries[i][0], py = y + tries[i][1];
@@ -1173,11 +1181,12 @@ FB.Game = (function () {
     // bola da defesa: grande área destacada (onde a bola pode ser colocada)
     if (G.state === 'aim' && G.gkBall === G.turn && G.human[G.turn]) {
       ctx.save();
-      var gx0 = G.turn === 0 ? 0 : W - F.BA_D;
+      // só a parte da grande área longe do goleiro (de 100 até a linha da área)
+      var gw = F.BA_D - 100, gx0 = G.turn === 0 ? 100 : W - F.BA_D;
       ctx.fillStyle = 'rgba(120,200,255,0.12)';
-      ctx.fillRect(gx0, F.BA_Y1, F.BA_D, F.BA_Y2 - F.BA_Y1);
+      ctx.fillRect(gx0, F.BA_Y1, gw, F.BA_Y2 - F.BA_Y1);
       ctx.setLineDash([8, 6]); ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(140,210,255,0.9)';
-      ctx.strokeRect(gx0, F.BA_Y1, F.BA_D, F.BA_Y2 - F.BA_Y1);
+      ctx.strokeRect(gx0, F.BA_Y1, gw, F.BA_Y2 - F.BA_Y1);
       ctx.beginPath(); ctx.arc(w.ball.x, w.ball.y, F.BALLR + 6, 0, Math.PI * 2); ctx.stroke();
       ctx.restore();
     }
