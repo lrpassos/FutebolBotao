@@ -128,7 +128,7 @@ FB.AI = (function () {
     var w = sim.w, r = sim.rec, t = g.turn, o = 1 - t, ball = w.ball;
     var ownGoal = t === 0 ? 'L' : 'R', oppGoal = t === 0 ? 'R' : 'L';
     if (w.goal === ownGoal) return -1e5;
-    if (w.goal === oppGoal) return (g.announced || !g.cfg.ruleShot) ? 1e5 : -2500;
+    if (w.goal === oppGoal) return ((g.announced || !g.cfg.ruleShot) && !(g.noDirect && g.noDirect())) ? 1e5 : -2500;
     if (r.first === 'opp') return -3000 - Math.random();
     if (!r.touched) return -4000 - Math.random();
     if (w.out) {
@@ -184,6 +184,7 @@ FB.AI = (function () {
   function shouldAnnounce(g) {
     var p = P[g.cfg.diff] || P.medio, t = g.turn, w = g.world, ball = w.ball;
     if (!g.ballInAttack(t)) return false;
+    if (g.noDirect && g.noDirect()) return false;   // lateral/escanteio: não pode direto ao gol
     var dgoal = t === 0 ? W - ball.x : ball.x;
     var gx = goalX(t), gdx = gx - ball.x, gdy = H / 2 - ball.y, gl = Math.hypot(gdx, gdy) || 1;
     var shooter = w.bodies.some(function (b) {

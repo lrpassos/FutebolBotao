@@ -6,7 +6,7 @@ FB.Game = (function () {
 
   var G = {
     cfg: null, world: null, teams: [null, null], score: [0, 0], turn: 0, touches: 0,
-    announced: false, state: 'idle', human: [true, false], move: null, prep: null,
+    announced: false, state: 'idle', human: [true, false], move: null, prep: null, kDown: [0, 0], refT: 0,
     stats: null, session: 0, paused: false, aiBusy: false, aiAim: null, drag: null,
     view: null, timeScale: 1, slowT: 0, goalT: 0, particles: [], lastScorer: 0, conceding: 0,
     running: false
@@ -48,6 +48,10 @@ FB.Game = (function () {
     fieldCtx.setTransform(1, 0, 0, 1, 0, 0);
     fieldCtx.clearRect(0, 0, fieldLayer.width, fieldLayer.height);
     applyView(fieldCtx);
+    if (G.teams[0] && G.teams[1] && G.cfg) {
+      var home = G.cfg.home === undefined ? 0 : G.cfg.home;   // amistoso: o primeiro time é o da casa
+      R.drawCrowd(fieldCtx, G.teams, home);
+    }
     R.drawField(fieldCtx);
   }
   function applyView(c) {
@@ -107,7 +111,10 @@ FB.Game = (function () {
     G.paused = false; G.particles = []; G.slowT = 0; G.timeScale = 1;
     G.clock = cfg.time ? cfg.time * 60 : null; G.timeUp = false; G.ballDead = true;
     G.shootout = null; G.reported = false;
+    G.kDown = [0, 0]; G.restart = null; G.refT = 0;
+    $('ref').classList.add('hidden');
     G.running = true;
+    resize();   // redesenha o campo com a torcida destes times
     $('hud').classList.remove('hidden');
     $('over').classList.add('hidden');
     $('pause').classList.add('hidden');
@@ -120,7 +127,7 @@ FB.Game = (function () {
     setupWorld(team);
     G.ballDead = true;
     G.turn = team; G.touches = 0; G.announced = false; G.move = null; G.prep = null; G.aiAim = null; G.penaltyKicker = null;
-    endSetPiece();
+    endSetPiece(); G.restart = null;
     G.state = 'aim';
     S.whistle('start');
     toast((first ? 'Começou! ' : '') + 'Saída de bola: ' + G.teams[team].name, 2200);
@@ -129,6 +136,11 @@ FB.Game = (function () {
   }
 
   /* ---------- regras ---------- */
+  var KDOWN = 3;   // segundos que o goleiro fica caído
+  // lateral e escanteio: não pode chutar direto para o gol
+  function noDirect() { return G.restart === 'lateral' || G.restart === 'escanteio'; }
+  G.noDirect = noDirect;
+
   function ballInAttack(t) {
     var bx = G.world.ball.x;
     return t === 0 ? bx > W / 2 : bx < W / 2;
@@ -138,7 +150,9 @@ FB.Game = (function () {
   function flick(body, vx, vy, opts) {
     opts = opts || {};
     var lob = G.human[G.turn] ? !!G.lob : !!opts.lob;
-    G.move = { team: G.turn, shooter: body, first: null, touched: false, keeperTouched: false, announced: G.announced, lob: lob };
+    G.move = { team: G.turn, shooter: body, first: null, touched: false, keeperTouched: false, announced: G.announced, lob: lob,
+      penalty: !!G.penaltyKicker, restart: G.restart || null };
+    G.restart = null;
     if (lob && !G.human[G.turn]) toast(G.teams[G.turn].name + ': bola alta!', 1200);
     G.penaltyKicker = null;
     G.lob = false;
@@ -158,7 +172,11 @@ FB.Game = (function () {
     if (typeof b === 'string') {
       if (b === 'wall') { if (a.isBall || speed > 150) S.wall(speed); }
       else if (b === 'post') { if (a.isBall) S.post(speed); else S.clack(speed); }
-      else if (b === 'keeper') S.keeper(speed);
+      else if (b === 'keeper') {
+        S.keeper(speed);
+        // bola bateu forte no goleiro: ele cai e levanta depois de 3 segundos
+        if (a.isBall && speed > 140 && obj && !(G.kDown[obj.team] > 0)) G.kDown[obj.team] = KDOWN;
+      }
       else if (b === 'land') S.wall(speed * 2);
     } else if (a.isBall || b.isBall) S.hit(speed);
     else S.clack(speed);
@@ -217,7 +235,7 @@ FB.Game = (function () {
 
   function changeTurn(team, msg) {
     G.turn = team; G.touches = 0; G.announced = false; G.state = 'aim'; G.move = null; G.prep = null; G.penaltyKicker = null;
-    if (G.ballDead) startSetPiece('tiro'); else endSetPiece();
+    if (G.ballDead) startSetPiece('tiro'); else { endSetPiece(); G.restart = null; }
     if (msg && msg.indexOf('Falta') !== 0) S.whistle('short');
     toast((msg ? msg + ' ' : '') + 'Vez do ' + G.teams[team].name + '.', 2400);
     updateHUD();
@@ -250,7 +268,19 @@ FB.Game = (function () {
       S.whistle('foul');
       return changeTurn(conceding, 'Gol não vale: o chute não foi anunciado com "Prepare-se". Tiro de meta.');
     }
+    if (m && scorer === m.team && (m.restart === 'lateral' || m.restart === 'escanteio')) {
+      // não vale gol direto de lateral ou escanteio
+      G.world.goal = null; G.world.stopAll(); G.move = null; G.ballDead = true;
+      placeGoalKick(conceding);
+      S.whistle('foul');
+      return changeTurn(conceding, 'Gol não vale: não pode chutar direto para o gol na ' + (m.restart === 'lateral' ? 'lateral' : 'cobrança de escanteio') + '. Tiro de meta.');
+    }
     if (m && m.touched) G.stats[m.team].toques++;
+    // pênalti cobrado depois do fim do tempo: gol dá mais 10 segundos de jogo
+    if (m && m.penalty && G.timeUp && scorer === m.team && G.clock !== null) {
+      G.timeUp = false; G.clock = 10;
+      setTimeout(function () { toast('+10 segundos!', 1800); }, 2900);
+    }
     G.score[scorer]++;
     G.stats[scorer].gols++;
     $('toast').classList.remove('show');
@@ -315,7 +345,36 @@ FB.Game = (function () {
     G.stats[t].faltas++;
     w.stopAll(); w.goal = null; w.out = null;
     S.whistle('foul');
-    if (inOwnArea(t, spot)) return setupPenalty(o, t);
+    var pen = inOwnArea(t, spot);
+    // juiz aparece apitando por 3 segundos; depois a cobrança é montada
+    G.state = 'ref'; G.aiAim = null; G.aiBusy = false; G.drag = null;
+    showRef(pen ? 'PÊNALTI!' : 'FALTA!', G.teams[t].name, spot);
+    updateHUD();
+    var token = G.session;
+    setTimeout(function () { whenRunning(token, function () { S.whistle('short'); }); }, 900);
+    setTimeout(function () {
+      whenRunning(token, function () {
+        if (G.state !== 'ref') return;
+        hideRef();
+        if (pen) return setupPenalty(o, t);
+        setupFreeKick(t, o, spot);
+      });
+    }, (G.refTime != null ? G.refTime : REF_T) * 1000);
+  }
+
+  var REF_T = 3;   // segundos do juiz na tela
+  function showRef(title, who, spot) {
+    var el = $('ref');
+    $('refTitle').textContent = title;
+    $('refSub').textContent = 'Falta do ' + who;
+    el.classList.remove('hidden', 'go');
+    void el.offsetWidth;   // reinicia a animação
+    el.classList.add('go');
+  }
+  function hideRef() { $('ref').classList.add('hidden'); $('ref').classList.remove('go'); }
+
+  function setupFreeKick(t, o, spot) {
+    var w = G.world;
     // falta comum: bola parada no local, adversário cobra
     var r = F.BALLR + 4;
     var bx = Math.max(r, Math.min(W - r, spot.x)), by = Math.max(r, Math.min(H - r, spot.y));
@@ -447,6 +506,7 @@ FB.Game = (function () {
 
   function startSetPiece(kind) {
     G.setPiece = kind;
+    G.restart = kind;   // fica guardado até a cobrança (o "Posicionar" pode acabar antes)
     G.placeMode = !!G.human[G.turn];
     G.gkBall = null;
     if (kind !== 'falta') G.foulCircle = null;
@@ -704,7 +764,8 @@ FB.Game = (function () {
 
   /* ---------- Prepare-se / goleiro ---------- */
   function beginPrepare() {
-    if (G.state !== 'aim' || G.announced || !ballInAttack(G.turn)) return;
+    if (G.state !== 'aim' || G.announced || !ballInAttack(G.turn) || noDirect()) return;
+    G.kDown[1 - G.turn] = 0;   // goleiro levanta para se posicionar
     var def = 1 - G.turn;
     G.state = 'prepare';
     G.prep = { t: 10, def: def, anim: null };
@@ -950,9 +1011,12 @@ FB.Game = (function () {
         // Prepare-se disponível em qualquer jogada (inclusive lateral, escanteio e falta durante o posicionamento)
         prepBtn.classList.remove('hidden');
         var can = ballInAttack(G.turn);
+        var nd = noDirect();
+        if (nd) can = false;
         prepBtn.disabled = !can || G.aiBusy;
-        prepBtn.title = can ? 'Avisar que vai chutar a gol' : 'Só pode chutar a gol com a bola no campo de ataque';
+        prepBtn.title = nd ? 'Lateral e escanteio não podem ir direto para o gol' : can ? 'Avisar que vai chutar a gol' : 'Só pode chutar a gol com a bola no campo de ataque';
         if (G.gkBall === G.turn) hint.textContent = 'Bola da defesa: arraste a BOLA para qualquer lugar da grande área. Duplo clique na bola para soltar e posicionar o cobrador.';
+        else if (nd) hint.textContent = (G.placeMode ? 'Arraste um botão seu até perto da bola para cobrar. ' : 'Puxe um botão e solte. ') + 'Na ' + (G.restart === 'lateral' ? 'lateral' : 'cobrança de escanteio') + ' não pode chutar direto para o gol.';
         else if (G.placeMode) hint.textContent = 'Arraste um botão seu até perto da bola (área amarela) para cobrar.' + (can ? ' Vai chutar a gol? Prepare-se.' : '');
         else hint.textContent = can ? 'Puxe um botão para trás e solte. Vai finalizar? Clique em Prepare-se.' : 'Puxe um botão para trás e solte (arraste e solte).';
       } else {
@@ -1027,7 +1091,9 @@ FB.Game = (function () {
       if (G.clock <= 0) { G.timeUp = true; toast('Fim de tempo!', 2000); }
     }
     // tempo acabou: termina assim que a jogada em andamento parar
-    if (G.timeUp && !G.shootout && (G.state === 'aim' || G.state === 'prepare')) endOfTime();
+    // pênalti marcado: deixa bater mesmo com o tempo esgotado
+    if (G.timeUp && !G.shootout && !G.penaltyKicker && (G.state === 'aim' || G.state === 'prepare')) endOfTime();
+    for (var kt = 0; kt < 2; kt++) if (G.kDown[kt] > 0) G.kDown[kt] = Math.max(0, G.kDown[kt] - dt);
     updateClock();
     if (G.state === 'moving' || G.state === 'goal') {
       G.world.update(dt * G.timeScale, 8);
@@ -1132,7 +1198,9 @@ FB.Game = (function () {
 
     for (var t = 0; t < 2; t++) {
       var glowK = G.state === 'prepare' && G.prep.def === t && G.human[t] ? 'rgba(255,230,80,' + (0.55 + 0.4 * Math.sin(now * 6)) + ')' : null;
-      R.drawKeeper(ctx, w.keepers[t], G.teams[t], { glow: glowK });
+      // queda: cai rápido (0,25 s), fica no chão e levanta no último meio segundo
+      var kd = G.kDown[t] || 0, fall = kd > 0 ? Math.min(1, (KDOWN - kd) / 0.25, kd / 0.5) : 0;
+      R.drawKeeper(ctx, w.keepers[t], G.teams[t], { glow: glowK, fall: fall, side: t === 0 ? 1 : -1, t: now });
     }
     var showGlow = G.state === 'aim' && G.human[G.turn] && !G.aiBusy && !G.drag;
     var glow = 'rgba(255,255,255,' + (0.25 + 0.25 * Math.sin(now * 5)) + ')';

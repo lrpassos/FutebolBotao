@@ -198,6 +198,7 @@ FB.Comp = (function () {
   function playLeague() {
     var L = load('liga'), ug = userGame(L), home = ug.g[0] === L.user, opp = home ? ug.g[1] : ug.g[0];
     var cfg = baseCfg(L, opp, 'Brasileirão · Rodada ' + (L.round + 1) + (home ? ' · casa' : ' · fora'));
+    cfg.home = home ? 0 : 1;   // torcida: maioria do mandante
     cfg.onEnd = function (res) {
       var M = load('liga');
       if (!M || M.round !== L.round) return;
@@ -306,6 +307,7 @@ FB.Comp = (function () {
     var lastLeg = leg === legsOf(C.phase) - 1;
     var label = 'Copa do Brasil · ' + CUP_PHASES[C.phase] + ' · ' + (single ? 'jogo único' : (leg === 0 ? 'ida' : 'volta')) + (homeKey ? (homeKey === C.user ? ' · casa' : ' · fora') : '');
     var cfg = baseCfg(C, opp, label);
+    cfg.home = homeKey ? (homeKey === C.user ? 0 : 1) : null;   // final em campo neutro: torcida dividida
     if (lastLeg) cfg.shootoutIf = { a0: mine, a1: theirs };   // empate no total = pênaltis
     var phase = C.phase;
     cfg.onEnd = function (res) {

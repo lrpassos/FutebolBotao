@@ -48,6 +48,42 @@
     </div>
     <div id="toast"></div>
     <div id="goalBanner" class="hidden"></div>
+    <!-- juiz apitando (falta / pênalti) -->
+    <div id="ref" class="hidden">
+      <div class="ref-card">
+        <svg class="ref-man" viewBox="0 0 200 220" aria-hidden="true">
+          <!-- braço levantado apontando -->
+          <g class="ref-arm">
+            <path d="M138 128 L170 70" stroke="#111" stroke-width="22" stroke-linecap="round"/>
+            <circle cx="172" cy="64" r="12" fill="#e0ac69"/>
+            <path d="M172 58 L186 34" stroke="#e0ac69" stroke-width="7" stroke-linecap="round"/>
+          </g>
+          <!-- corpo -->
+          <path d="M40 220 C40 160 60 128 100 126 C140 128 160 160 160 220 Z" fill="#111"/>
+          <path d="M84 128 L100 150 L116 128 Z" fill="#f2f2f2"/>
+          <rect x="62" y="168" width="22" height="16" rx="3" fill="#ffd400" class="ref-card-y"/>
+          <!-- outro braço segurando o apito -->
+          <path d="M62 150 C52 128 70 110 92 100" stroke="#111" stroke-width="20" stroke-linecap="round" fill="none"/>
+          <!-- cabeça -->
+          <circle cx="100" cy="82" r="38" fill="#e0ac69"/>
+          <path d="M62 76 C62 44 138 40 138 76 C128 60 110 54 100 58 C88 54 72 60 62 76 Z" fill="#2b1a0e"/>
+          <circle cx="86" cy="80" r="4.5" fill="#222"/><circle cx="114" cy="80" r="4.5" fill="#222"/>
+          <path d="M78 70 L94 73 M106 73 L122 70" stroke="#2b1a0e" stroke-width="4" stroke-linecap="round"/>
+          <!-- apito -->
+          <g class="ref-whistle">
+            <rect x="90" y="96" width="26" height="13" rx="6" fill="#c9ced6" stroke="#666" stroke-width="2"/>
+            <circle cx="113" cy="102" r="7" fill="#c9ced6" stroke="#666" stroke-width="2"/>
+            <circle cx="88" cy="104" r="5" fill="#e0ac69"/>
+          </g>
+          <!-- som do apito -->
+          <g class="ref-sound" stroke="#ffe14d" stroke-width="5" stroke-linecap="round" fill="none">
+            <path d="M130 92 C140 86 140 112 130 106"/>
+            <path d="M142 84 C158 76 158 120 142 112"/>
+          </g>
+        </svg>
+        <div class="ref-text"><b id="refTitle">FALTA!</b><span id="refSub"></span></div>
+      </div>
+    </div>
   </div>
 
   <!-- Menu inicial -->
@@ -110,6 +146,9 @@
         <li><b>3 toques:</b> cada time pode tocar na bola no máximo 3 vezes seguidas. Depois disso, a vez passa.</li>
         <li><b>Perde a vez</b> se o botão não tocar na bola.</li>
         <li><b>Falta:</b> se o seu botão bater num botão adversário antes da bola, o jogo para e a bola fica parada no local para o adversário cobrar (quem fez a falta se afasta).</li>
+        <li><b>Lateral e escanteio:</b> não pode chutar direto para o gol (o Prepare-se fica bloqueado; se entrar direto, não vale e é tiro de meta).</li>
+        <li><b>Pênalti no fim do tempo:</b> se o tempo acabar com pênalti marcado, ele é cobrado. Se for gol, o jogo ganha mais 10 segundos.</li>
+        <li><b>Falta:</b> o juiz aparece apitando por 3 segundos antes da cobrança. <b>Goleiro:</b> quando a bola bate forte nele, ele cai e levanta depois de 3 segundos.</li>
         <li><b>Bola na pequena área:</b> se a bola parar dentro da pequena área, ela é da defesa, que pode arrastar a bola para qualquer lugar da grande área antes de jogar.</li>
         <li><b>Barreira:</b> em falta perto da área, quem defende escolhe se arma a barreira. Se sim, arrasta até 2 botões, que ficam fora do círculo vermelho (distância mínima da bola). A IA arma a dela sozinha.</li>
         <li><b>Pênalti:</b> falta cometida dentro da sua própria grande área. A bola vai para a marca, só o cobrador fica perto, e o goleiro tem 10 segundos para se posicionar.</li>

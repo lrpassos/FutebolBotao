@@ -221,6 +221,28 @@ FB.R = (function () {
 
   function drawKeeper(ctx, k, team, opts) {
     opts = opts || {};
+    var f = opts.fall || 0;
+    if (f > 0) {
+      // goleiro caído: tomba de lado (gira e "deita"), com sombra maior e estrelinhas de tontura
+      var sd = opts.side || 1;
+      ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,' + (0.25 * f) + ')';
+      ctx.beginPath(); ctx.ellipse(k.x + sd * 6 * f, k.y + 4, k.hx * 2.4, k.hy * 1.15, 0, 0, TAU); ctx.fill();
+      ctx.translate(k.x + sd * 5 * f, k.y);
+      ctx.rotate(sd * f * 0.75);
+      ctx.scale(1 + 0.6 * f, 1 - 0.08 * f);
+      ctx.translate(-k.x, -k.y);
+      drawKeeper(ctx, k, team, { glow: opts.glow });
+      ctx.restore();
+      if (f > 0.5) {
+        var tt = opts.t || 0;
+        for (var i = 0; i < 3; i++) {
+          var a = tt * 4 + i * TAU / 3, sx = k.x + Math.cos(a) * k.hy * 0.75, sy = k.y + Math.sin(a) * k.hy * 0.35 - k.hy * 0.2;
+          star(ctx, sx, sy, 4.5 * f, '#ffe14d');
+        }
+      }
+      return;
+    }
     var x = k.x - k.hx, y = k.y - k.hy, w = k.hx * 2, h = k.hy * 2;
     ctx.fillStyle = 'rgba(0,0,0,0.38)';
     roundRect(ctx, x + 3, y + 4, w, h, 3); ctx.fill();
@@ -249,6 +271,93 @@ FB.R = (function () {
       ctx.lineWidth = 3; ctx.strokeStyle = opts.glow;
       roundRect(ctx, x - 4, y - 4, w + 8, h + 8, 5); ctx.stroke();
     }
+  }
+
+  function star(ctx, x, y, r, c) {
+    ctx.beginPath();
+    for (var i = 0; i < 10; i++) {
+      var a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r;
+      ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+    }
+    ctx.closePath(); ctx.fillStyle = c; ctx.fill();
+    ctx.lineWidth = 0.8; ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.stroke();
+  }
+
+  /* ---------- torcida: pequenas arquibancadas em volta do tabuleiro ---------- */
+  // home: 0 ou 1 = time da casa (maioria da torcida com as cores dele); null = campo neutro (meio a meio)
+  function drawCrowd(ctx, teams, home) {
+    var M = F.M, FR = F.FRAME, gap = 16, D = 240, step = 27;
+    var ox0 = -M - FR - gap, ox1 = W + M + FR + gap, oy0 = -M - FR - gap, oy1 = H + M + FR + gap;
+    var seed = 1;
+    (teams[0].name + teams[1].name).split('').forEach(function (ch) { seed = (seed * 31 + ch.charCodeAt(0)) % 2147483646; });
+    var r = rng(seed + 11);
+    // fundo do estádio
+    ctx.fillStyle = '#132016';
+    ctx.fillRect(ox0 - D - 400, oy0 - D - 400, (ox1 - ox0) + 2 * D + 800, (oy1 - oy0) + 2 * D + 800);
+    var pHome = home === 0 || home === 1 ? 0.78 : 0.5;
+    function fanColor(sideTeam) {
+      // cada lado da arquibancada tem um pouco mais do time daquele lado, mas a casa domina
+      var p = home === 0 || home === 1 ? (home === 0 ? pHome : 1 - pHome) : 0.5;
+      p += sideTeam === 0 ? 0.08 : sideTeam === 1 ? -0.08 : 0;
+      var tm = r() < p ? teams[0] : teams[1];
+      var cs = tm.colors.concat(tm.colors[0]);
+      return r() < 0.07 ? '#e8e8e8' : cs[Math.floor(r() * cs.length)];
+    }
+    var skins = ['#f1c27d', '#e0ac69', '#c68642', '#8d5524', '#ffdbac'];
+    // uma arquibancada: retângulo com degraus paralelos ao campo; "out" = direção para fora (afastando do campo)
+    function stand(x, y, w, h, horizontal, out, sideTeam) {
+      ctx.fillStyle = '#2c3036'; ctx.fillRect(x, y, w, h);
+      var len = horizontal ? h : w, rows = Math.floor(len / step);
+      for (var i = 0; i < rows; i++) {
+        var o = i * step;
+        ctx.fillStyle = i % 2 ? '#3d4249' : '#363a41';
+        if (horizontal) ctx.fillRect(x, out < 0 ? y + h - o - step : y + o, w, step - 2);
+        else ctx.fillRect(out < 0 ? x + w - o - step : x + o, y, step - 2, h);
+      }
+      // torcedores
+      var across = horizontal ? w : h;
+      for (var j = 0; j < rows; j++) {
+        var c0 = j * step + step / 2;
+        for (var a = 9; a < across - 9; a += 17) {
+          if (r() < 0.12) continue;   // lugar vazio
+          var px = horizontal ? x + a + (r() - 0.5) * 4 : (out < 0 ? x + w - c0 : x + c0);
+          var py = horizontal ? (out < 0 ? y + h - c0 : y + c0) : y + a + (r() - 0.5) * 4;
+          // corpo (camisa) e cabeça vistos de cima; a cabeça fica um pouco para trás (olhando o campo)
+          var hx = horizontal ? 0 : out * 3, hy = horizontal ? out * 3 : 0;
+          ctx.fillStyle = 'rgba(0,0,0,0.35)';
+          ctx.beginPath(); ctx.ellipse(px + 1.5, py + 2, 8, 6.5, 0, 0, TAU); ctx.fill();
+          ctx.fillStyle = fanColor(sideTeam);
+          ctx.beginPath(); ctx.ellipse(px, py, horizontal ? 8.5 : 6.5, horizontal ? 6.5 : 8.5, 0, 0, TAU); ctx.fill();
+          ctx.fillStyle = skins[Math.floor(r() * skins.length)];
+          ctx.beginPath(); ctx.arc(px + hx, py + hy, 4.2, 0, TAU); ctx.fill();
+          ctx.fillStyle = 'rgba(30,20,10,0.75)';   // cabelo
+          ctx.beginPath(); ctx.arc(px + hx * 1.25, py + hy * 1.25, 3, 0, TAU); ctx.fill();
+        }
+      }
+      // fundo mais escuro (profundidade)
+      var gx0 = horizontal ? x : (out < 0 ? x + w : x), gy0 = horizontal ? (out < 0 ? y + h : y) : y;
+      var gx1 = horizontal ? x : (out < 0 ? x : x + w), gy1 = horizontal ? (out < 0 ? y : y + h) : y;
+      var gr = ctx.createLinearGradient(gx0, gy0, gx1, gy1);
+      gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,0.45)');
+      ctx.fillStyle = gr; ctx.fillRect(x, y, w, h);
+      // bandeirões do time da casa (ou um de cada no neutro)
+      for (var b = 0; b < 2; b++) {
+        var tm = home === 0 || home === 1 ? (r() < 0.8 ? teams[home] : teams[1 - home]) : teams[b];
+        var bw = 70, bh = 34, pos = 0.25 + b * 0.45 + r() * 0.1;
+        var fx = horizontal ? x + w * pos : (out < 0 ? x + w - 80 : x + 40), fy = horizontal ? (out < 0 ? y + h - 80 : y + 40) : y + h * pos;
+        ctx.save(); ctx.translate(fx, fy); if (!horizontal) ctx.rotate(Math.PI / 2);
+        var n = tm.colors.length;
+        for (var s = 0; s < n; s++) { ctx.fillStyle = tm.colors[s]; ctx.fillRect(-bw / 2 + s * bw / n, -bh / 2, bw / n + 0.5, bh); }
+        ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 1.5; ctx.strokeRect(-bw / 2, -bh / 2, bw, bh);
+        ctx.restore();
+      }
+      ctx.strokeStyle = 'rgba(0,0,0,0.4)'; ctx.lineWidth = 2; ctx.strokeRect(x, y, w, h);
+    }
+    // lados: em cima e embaixo (comprimento do campo); esquerda (atrás do gol do time 0) e direita (time 1)
+    stand(ox0, oy0 - D, ox1 - ox0, D, true, -1, null);
+    stand(ox0, oy1, ox1 - ox0, D, true, 1, null);
+    stand(ox0 - D, oy0, D, oy1 - oy0, false, -1, 0);
+    stand(ox1, oy0, D, oy1 - oy0, false, 1, 1);
   }
 
   function drawBall(ctx, ball) {
@@ -336,7 +445,7 @@ FB.R = (function () {
   }
 
   return {
-    shade: shade, lum: lum, drawField: drawField, drawButton: drawButton, drawKeeper: drawKeeper,
+    shade: shade, lum: lum, drawField: drawField, drawCrowd: drawCrowd,drawButton: drawButton, drawKeeper: drawKeeper,
     drawBall: drawBall, drawAim: drawAim, roundRect: roundRect
   };
 })();
