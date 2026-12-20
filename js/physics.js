@@ -10,7 +10,8 @@ window.FB = window.FB || {};
     KHX: 8, KHY: 23,            // meia largura / meia altura do goleiro
     PEN: 110,                    // marca do pênalti
     SA_D: 55, SA_Y1: 185, SA_Y2: 455,   // pequena área
-    GK_X: 125,                   // tiro de meta / bola da defesa: longe do goleiro, com espaço para o cobrador atrás
+    FOUL_MIN: 120,               // batida mínima (velocidade de impacto) para ser falta; abaixo disso é só encostinho
+    GK_X: 125,                  // tiro de meta / bola da defesa: longe do goleiro, com espaço para o cobrador atrás
     BA_D: 160, BA_Y1: 115, BA_Y2: 525,  // grande área
     CC: 90,                      // raio do círculo central
     FRAME: 26,                   // espessura da moldura de madeira

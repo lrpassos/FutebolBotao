@@ -36,6 +36,10 @@ FB.Game = (function () {
     // tablet (toque): placar e botões são maiores, então reserva um pouco mais de espaço
     var tablet = window.matchMedia && matchMedia('(pointer: coarse) and (min-width: 761px) and (max-width: 1366px)').matches;
     var top = sideHud ? 4 : full ? 40 : tablet ? 70 : 62, bottom = sideHud ? 4 : full ? 50 : tablet ? 86 : 74, side = sideHud ? sideW : full ? 0 : 6;
+    // Bola alta / Peteleco à esquerda e Prepare-se à direita (tablet e computador); no celular ficam embaixo
+    var sideAct = !sideHud && Math.min(cw, ch) >= 600;
+    document.body.classList.toggle('side-actions', sideAct);
+    if (sideAct) side = Math.max(side, 88);
     var aw = cw - side * 2, ah = ch - top - bottom;
     // posição do campo: 'auto' segue a tela; 'h' horizontal; 'v' vertical
     var portrait = sideHud ? false : G.orient === 'v' ? true : G.orient === 'h' ? false : ah > aw * 1.05;
@@ -199,7 +203,8 @@ FB.Game = (function () {
       }
     } else if (a === m.shooter || b === m.shooter) {
       var other = a === m.shooter ? b : a;
-      if (other.team !== m.team && !m.first) {
+      // encostinho (batida fraca) não é falta: o adversário só é empurrado e o jogo segue
+      if (other.team !== m.team && !m.first && speed >= F.FOUL_MIN) {
         m.first = 'opp';
         m.foulAt = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
       }
@@ -390,7 +395,7 @@ FB.Game = (function () {
     FB.placeBall(w, bx, by);
     // quem fez a falta sai de perto da bola; perto do gol, fora do círculo da barreira (WALL_D)
     var near = Math.hypot(bx - (t === 0 ? 0 : W), by - H / 2) < WALL_NEAR;
-    var keep = near ? WALL_D + 2 : 72;
+    var keep = WALL_D + 2;   // distância legal em qualquer falta
     w.bodies.forEach(function (b) {
       if (b.isBall || b.team !== t) return;
       var dx = b.x - bx, dy = b.y - by, d = Math.hypot(dx, dy);
@@ -398,12 +403,13 @@ FB.Game = (function () {
       if (d < 0.01) { dx = t === 0 ? -1 : 1; dy = 0; d = 1; }
       putAway(b, bx, by, keep + 2, Math.atan2(dy, dx));
     });
-    G.foulCircle = near ? { x: bx, y: by } : null;
+    G.foulCircle = { x: bx, y: by };
     G.turn = o; G.touches = 0; G.announced = false; G.prep = null; G.penaltyKicker = null;
     toast('Falta! Bola parada para o ' + G.teams[o].name + ' cobrar.', 2600);
     // falta perto da área de quem fez: barreira
     var gx = t === 0 ? 0 : W;
-    if (Math.hypot(bx - gx, by - H / 2) < WALL_NEAR) return askWall(t);
+    // barreira: quem defende (pessoa) pode armar em qualquer falta; a IA arma quando a falta é perto do gol dela
+    if (G.human[t] || near) return askWall(t);
     G.state = 'aim';
     startSetPiece('falta');
     updateHUD();
@@ -517,9 +523,12 @@ FB.Game = (function () {
     G.setPiece = kind;
     G.restart = kind;   // fica guardado até a cobrança (o "Posicionar" pode acabar antes)
     G.placeMode = !!G.human[G.turn];
+    G.placed = [];
     G.gkBall = null;
     if (kind !== 'falta' && kind !== 'lateral') G.foulCircle = null;
   }
+  // lateral, escanteio e tiro de meta: pode mover 2 jogadores; falta: só o cobrador
+  function placeMax() { return G.setPiece === 'lateral' || G.setPiece === 'escanteio' || G.setPiece === 'tiro' ? 2 : 1; }
   function endSetPiece() { G.setPiece = null; G.placeMode = false; G.gkBall = null; G.foulCircle = null; }
 
   /* ---------- bola na pequena área (bola da defesa) ---------- */
@@ -636,12 +645,23 @@ FB.Game = (function () {
       var p = validPlace(b, ball.x - Math.cos(ang) * dist, ball.y - Math.sin(ang) * dist);
       if (p) { b.x = p.x; b.y = p.y; break; }
     }
+    // lateral / escanteio / tiro de meta: a IA também põe um segundo jogador perto, como opção de passe
+    if (placeMax() > 1 && mine[1]) {
+      var rcv = mine[1], base = Math.atan2(dy, dx);
+      var offs = [0.6, -0.6, 0.9, -0.9, 1.3, -1.3].sort(function () { return Math.random() - 0.5; });
+      for (var q = 0; q < offs.length; q++) {
+        var ra = base + offs[q], rp = validPlace(rcv, ball.x + Math.cos(ra) * 105, ball.y + Math.sin(ra) * 105);
+        if (rp && Math.hypot(rp.x - ball.x, rp.y - ball.y) > 70) { rcv.x = rp.x; rcv.y = rp.y; break; }
+      }
+    }
     endSetPiece();
   }
 
   function togglePlace() {
     if (!G.setPiece || G.state !== 'aim' || !G.human[G.turn]) return;
-    S.click(); G.placeMode = !G.placeMode; updateHUD();
+    S.click(); G.placeMode = !G.placeMode;
+    if (G.placeMode) G.placed = [];   // religou: pode reposicionar de novo
+    updateHUD();
   }
 
   // bola fora: lateral, escanteio ou tiro de meta para quem NÃO tocou por último
@@ -901,7 +921,8 @@ FB.Game = (function () {
         var d = Math.hypot(b.x - p.x, b.y - p.y);
         if (d < b.r + tol && d < bd) { bd = d; best = b; }
       });
-      if (best && G.setPiece && G.placeMode) {
+      // um botão que já foi posicionado é puxado para cobrar (o outro ainda pode ser posicionado)
+      if (best && G.setPiece && G.placeMode && !(G.placed && G.placed.indexOf(best) >= 0)) {
         // modo posicionar: arrasta o botão até perto da bola
         G.drag = { type: 'place', body: best, ox: best.x - p.x, oy: best.y - p.y, moved: false };
         canvas.setPointerCapture(e.pointerId);
@@ -957,14 +978,21 @@ FB.Game = (function () {
     }
     if (d && d.type === 'place') {
       if (d.moved) {
-        G.placeMode = false;
-        toast('Cobrador posicionado. Agora puxe um botão para cobrar.', 2000);
+        if (G.placed.indexOf(d.body) < 0) G.placed.push(d.body);
+        var max = placeMax();
+        if (G.placed.length >= max) {
+          G.placeMode = false;
+          toast((max > 1 ? 'Jogadores posicionados.' : 'Cobrador posicionado.') + ' Agora puxe um botão para cobrar.', 2000);
+        } else {
+          toast('Jogador ' + G.placed.length + '/' + max + ' posicionado. Pode mover mais ' + (max - G.placed.length) + ' (ou já cobrar).', 2200);
+        }
         updateHUD();
       }
       return;
     }
     if (!d || d.type !== 'flick' || G.state !== 'aim') return;
     var b = d.body, dx = b.x - d.px, dy = b.y - d.py, len = Math.hypot(dx, dy);
+    if (G.peteleco) { dx = -dx; dy = -dy; }   // peteleco: joga para onde o dedo foi
     var frac = Math.min(len, F.MAXPULL * F.EXT_PULL) / F.MAXPULL, power = Math.min(1, frac);
     if (power < 0.06) return;
     flick(b, dx / len * power * F.MAXV, dy / len * power * F.MAXV, { extreme: frac >= F.EXT_AT });
@@ -1012,16 +1040,21 @@ FB.Game = (function () {
       $('btnWallNo').classList.toggle('hidden', !hum || G.wall.active);
       $('btnWallDone').classList.toggle('hidden', !hum || !G.wall.active);
       $('wallText').textContent = !hum ? dn + ' está arrumando a barreira…'
-        : !G.wall.active ? 'Falta perto da área. ' + dn + ', arrumar a barreira?'
+        : !G.wall.active ? 'Falta! ' + dn + ', quer arrumar a barreira (na distância legal)?'
         : 'Arraste até ' + WALL_MAX + ' botões para a barreira, fora do círculo vermelho (' + G.wall.moved.length + '/' + WALL_MAX + ').';
     }
     lobBtn.classList.toggle('hidden', !(G.state === 'aim' && humanTurn && !G.aiBusy));
     lobBtn.classList.toggle('on', !!G.lob);
     lobBtn.textContent = G.lob ? '⤴ Bola alta: LIGADA' : '⤴ Bola alta';
+    var petBtn = $('btnPet');
+    petBtn.classList.toggle('hidden', !(G.state === 'aim' && humanTurn && !G.aiBusy));
+    petBtn.classList.toggle('on', !!G.peteleco);
+    petBtn.textContent = G.peteleco ? '👆 Peteleco: LIGADO' : '👆 Peteleco';
     var placeBtn = $('btnPlace');
     placeBtn.classList.toggle('hidden', !(G.state === 'aim' && humanTurn && G.setPiece && !G.aiBusy));
     placeBtn.classList.toggle('on', !!G.placeMode);
-    placeBtn.textContent = G.placeMode ? '✋ Posicionar cobrador: LIGADO' : '✋ Posicionar cobrador';
+    var pm = placeMax();
+    placeBtn.textContent = (pm > 1 ? '✋ Posicionar jogadores (' + (G.placed ? G.placed.length : 0) + '/' + pm + ')' : '✋ Posicionar cobrador') + (G.placeMode ? ': LIGADO' : '');
     hint.textContent = '';
     if (G.state === 'aim') {
       if (G.announced) {
@@ -1036,8 +1069,9 @@ FB.Game = (function () {
         prepBtn.disabled = !can || G.aiBusy;
         prepBtn.title = nd ? 'Lateral e escanteio não podem ir direto para o gol' : can ? 'Avisar que vai chutar a gol' : 'Só pode chutar a gol com a bola no campo de ataque';
         if (G.gkBall === G.turn) hint.textContent = 'Bola da defesa: arraste a BOLA para qualquer lugar da grande área. Duplo clique na bola para soltar e posicionar o cobrador.';
-        else if (nd) hint.textContent = (G.placeMode ? 'Arraste um botão seu até perto da bola para cobrar. ' : 'Puxe um botão e solte. ') + 'Na ' + (G.restart === 'lateral' ? 'lateral' : 'cobrança de escanteio') + ' não pode chutar direto para o gol.';
-        else if (G.placeMode) hint.textContent = 'Arraste um botão seu até perto da bola (área amarela) para cobrar.' + (can ? ' Vai chutar a gol? Prepare-se.' : '');
+        else if (nd) hint.textContent = (G.placeMode ? (G.placed && G.placed.length ? 'Arraste mais 1 jogador para a área amarela, ou puxe o botão posicionado para cobrar. ' : 'Arraste até 2 botões seus para a área amarela perto da bola. ') : 'Puxe um botão e solte. ') + 'Na ' + (G.restart === 'lateral' ? 'lateral' : 'cobrança de escanteio') + ' não pode chutar direto para o gol.';
+        else if (G.placeMode && G.placed && G.placed.length > 0) hint.textContent = 'Arraste mais ' + (placeMax() - G.placed.length) + ' jogador para a área amarela, ou puxe o botão já posicionado para cobrar.';
+        else if (G.placeMode) hint.textContent = (placeMax() > 1 ? 'Arraste até 2 botões seus para a área amarela perto da bola.' : 'Arraste um botão seu até perto da bola (área amarela) para cobrar.') + (can ? ' Vai chutar a gol? Prepare-se.' : '');
         else hint.textContent = can ? 'Puxe um botão para trás e solte. Vai finalizar? Clique em Prepare-se.' : 'Puxe um botão para trás e solte (arraste e solte).';
       } else {
         hint.textContent = G.teams[G.turn].name + ' (IA) está pensando…';
@@ -1240,7 +1274,9 @@ FB.Game = (function () {
 
     if (G.drag && G.drag.type === 'flick') {
       var db = G.drag.body, len = Math.hypot(db.x - G.drag.px, db.y - G.drag.py);
-      R.drawAim(ctx, db, G.drag.px, G.drag.py, Math.min(len, F.MAXPULL * F.EXT_PULL) / F.MAXPULL, G.view.s);
+      // peteleco: o dedo vai para frente; a mira é a mesma do estilingue, espelhada
+      var apx = G.peteleco ? 2 * db.x - G.drag.px : G.drag.px, apy = G.peteleco ? 2 * db.y - G.drag.py : G.drag.py;
+      R.drawAim(ctx, db, apx, apy, Math.min(len, F.MAXPULL * F.EXT_PULL) / F.MAXPULL, G.view.s);
     } else if (G.aiAim) {
       var a = G.aiAim, sp = Math.hypot(a.vx, a.vy), pw = sp / F.MAXV, grow = Math.min(1, a.t / (a.dur * 0.8));
       var pl = Math.max(F.MAXPULL * pw * grow, 2);
@@ -1271,6 +1307,16 @@ FB.Game = (function () {
     $('hud').classList.add('hidden');
     $('pause').classList.add('hidden');
     $('over').classList.add('hidden');
+  }
+
+  // peteleco: em vez de puxar para trás, encosta no botão e arrasta para frente (bom quando está colado na madeira)
+  function togglePeteleco() {
+    if (!G.running || G.paused) return;
+    S.init(); S.click();
+    G.peteleco = !G.peteleco;
+    try { localStorage.setItem('fb-peteleco', G.peteleco ? '1' : '0'); } catch (e) { }
+    toast(G.peteleco ? 'Peteleco ligado: encoste no botão e arraste para FRENTE, para onde quer jogar.' : 'Peteleco desligado: puxe o botão para trás (estilingue).', 2400);
+    updateHUD();
   }
 
   function toggleLob() {
@@ -1351,7 +1397,9 @@ FB.Game = (function () {
     $('btnWallYes').addEventListener('click', function () { if (G.state === 'wall' && G.wall) { S.click(); G.wall.active = true; updateHUD(); } });
     $('btnWallNo').addEventListener('click', function () { S.click(); finishWall(); });
     $('btnWallDone').addEventListener('click', function () { S.click(); finishWall(); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'a' || e.key === 'A') toggleLob(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'a' || e.key === 'A') toggleLob(); if ((e.key === 'p' || e.key === 'P') && G.running) togglePeteleco(); });
+    $('btnPet').addEventListener('click', togglePeteleco);
+    try { G.peteleco = localStorage.getItem('fb-peteleco') === '1'; } catch (e) { }
     $('btnOrient').addEventListener('click', cycleOrient);
     $('btnOrient2').addEventListener('click', cycleOrient);
     document.addEventListener('keydown', function (e) { if ((e.key === 'v' || e.key === 'V') && G.running) cycleOrient(); });

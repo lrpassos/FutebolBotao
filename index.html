@@ -32,8 +32,13 @@
     <div class="hud-bottom">
       <div id="hint"></div>
       <button id="btnPlace" class="action lob hidden" title="Arraste um botão seu para perto da bola antes de cobrar">✋ Posicionar cobrador</button>
-      <button id="btnLob" class="action lob hidden" title="O próximo toque levanta a bola por cima dos botões (tecla A)">⤴ Bola alta</button>
-      <button id="btnPrep" class="action prep hidden">⚽ Prepare-se</button>
+      <div class="side-left">
+        <button id="btnLob" class="action lob hidden" title="O próximo toque levanta a bola por cima dos botões (tecla A)">⤴ Bola alta</button>
+        <button id="btnPet" class="action lob hidden" title="Peteleco: encoste no botão e arraste para frente, para onde quer jogar (tecla P)">👆 Peteleco</button>
+      </div>
+      <div class="side-right">
+        <button id="btnPrep" class="action prep hidden">⚽ Prepare-se</button>
+      </div>
       <div id="wallBox" class="hidden">
         <div id="wallText"></div>
         <button id="btnWallYes" class="action ready">Sim</button>
@@ -146,6 +151,10 @@
         <li><b>3 toques:</b> cada time pode tocar na bola no máximo 3 vezes seguidas. Depois disso, a vez passa.</li>
         <li><b>Perde a vez</b> se o botão não tocar na bola.</li>
         <li><b>Falta:</b> se o seu botão bater num botão adversário antes da bola, o jogo para e a bola fica parada no local para o adversário cobrar (quem fez a falta se afasta).</li>
+        <li><b>Peteleco:</b> se o botão estiver colado na madeira e não der para puxar, ligue "Peteleco" (tecla P): encoste no botão e arraste para FRENTE, para onde quer jogar. A força funciona igual (vermelho e vermelho extremo).</li>
+        <li><b>Barreira em qualquer falta:</b> quem defende pode armar a barreira com até 2 botões, sempre fora do círculo (distância legal).</li>
+        <li><b>Encostinho não é falta:</b> se o seu botão só raspar de leve no adversário, o jogo segue (ele só é empurrado). Falta é batida com força.</li>
+        <li><b>Posicionar jogadores:</b> na lateral, no escanteio e no tiro de meta você pode mover 2 botões para perto da bola; na falta, só o cobrador.</li>
         <li><b>Lateral e escanteio:</b> não pode chutar direto para o gol (o Prepare-se fica bloqueado; se entrar direto, não vale e é tiro de meta).</li>
         <li><b>Pênalti no fim do tempo:</b> se o tempo acabar com pênalti marcado, ele é cobrado. Se for gol, o jogo ganha mais 10 segundos.</li>
         <li><b>Falta:</b> o juiz aparece apitando por 3 segundos antes da cobrança. <b>Goleiro:</b> quando a bola bate forte nele, ele cai e levanta depois de 3 segundos.</li>

@@ -86,7 +86,7 @@ FB.AI = (function () {
         if (o === shooter && !rec.first) { rec.first = 'ball'; if (c.lob) FB.applyLob(ball); }
       } else if (a === shooter || b === shooter) {
         var other = a === shooter ? b : a;
-        if (other.team !== t && !rec.first) rec.first = 'opp';
+        if (other.team !== t && !rec.first && s >= F.FOUL_MIN) rec.first = 'opp';
       }
     };
     var bv = FB.boostVel(c.vx, c.vy, !!c.extreme);

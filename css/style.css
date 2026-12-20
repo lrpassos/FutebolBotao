@@ -120,6 +120,18 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .ghost.wide { width: 100%; }
 .foot { text-align: center; font-size: 12px; opacity: .5; margin-top: 14px; }
 
+/* ---------- Bola alta / Peteleco (esquerda) e Prepare-se (direita) ---------- */
+.side-left, .side-right { display: contents; }
+body.side-actions .side-left, body.side-actions .side-right { display: flex; flex-direction: column; gap: 12px; position: fixed; top: 50%;
+  transform: translateY(-50%); z-index: 3; pointer-events: none; }
+body.side-actions .side-left { left: 6px; }
+body.side-actions .side-right { right: 6px; }
+body.side-actions .side-left > *, body.side-actions .side-right > * { pointer-events: auto; }
+body.side-actions .side-left .action, body.side-actions .side-right .action { width: 80px; white-space: normal; padding: 12px 6px;
+  font-size: 13px; line-height: 1.2; text-align: center; }
+body.side-actions #btnPrep { height: 80px; border-radius: 50%; font-size: 13px; padding: 6px; }
+body.side-hud .side-left, body.side-hud .side-right { display: flex; flex-direction: column; gap: 10px; }
+
 /* ---------- Juiz apitando (falta / pênalti) ---------- */
 #ref { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 5; }
 #ref.hidden { display: none; }
