@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Futebol de Botão</title>
+  <meta name="claude:search" content="Jogo de futebol de botão 11 contra 11 no navegador, num campo de feltro verde com moldura de madeira. Você puxa e solta os botões como estilingue, com a regra dos 3 toques, o Prepare-se antes do chute e o goleiro posicionado à mão. Tem modo contra a IA em quatro níveis e modo para 2 jogadores, com times do Brasil e da Europa. Também chamado de futebol de mesa ou jogo de botão, no estilo dos jogos de futebol com discos.">
+  <meta name="description" content="Futebol de botão 11 contra 11: estilingue, regra dos 3 toques e Prepare-se.">
+
+  <meta name="theme-color" content="#0b2512">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='34' r='28' fill='%23801010'/%3E%3Ccircle cx='32' cy='30' r='28' fill='%23d61f2c'/%3E%3Ctext x='32' y='39' font-size='24' font-family='Arial' font-weight='900' fill='white' text-anchor='middle'%3EFB%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <!-- HUD da partida -->
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <button id="btnPause" class="icon-btn" aria-label="Pausar">❚❚</button>
+      <div class="scoreboard">
+        <div class="sb-team" id="sb0"><canvas class="sb-chip"></canvas><div><span class="sb-name"></span><span class="sb-full"></span></div></div>
+        <div class="sb-score"><span id="sc0">0</span><span class="sb-x">×</span><span id="sc1">0</span><small id="goalTarget"></small></div>
+        <div id="clock" class="clock"></div>
+        <div class="sb-team right" id="sb1"><div><span class="sb-name"></span><span class="sb-full"></span></div><canvas class="sb-chip"></canvas></div>
+      </div>
+      <div class="turninfo"><div id="turnLabel"></div><div id="touchLabel"></div></div>
+      <button id="btnOrient" class="icon-btn orient-btn" aria-label="Posição do campo" title="Posição do campo: automático / horizontal / vertical (tecla V)">⟳</button>
+      <button id="btnFull" class="icon-btn fs-btn" aria-label="Tela cheia" title="Tela cheia (F)">⛶</button>
+    </div>
+    <div class="hud-bottom">
+      <div id="hint"></div>
+      <button id="btnPlace" class="action lob hidden" title="Arraste um botão seu para perto da bola antes de cobrar">✋ Posicionar cobrador</button>
+      <button id="btnLob" class="action lob hidden" title="O próximo toque levanta a bola por cima dos botões (tecla A)">⤴ Bola alta</button>
+      <button id="btnPrep" class="action prep hidden">⚽ Prepare-se</button>
+      <div id="wallBox" class="hidden">
+        <div id="wallText"></div>
+        <button id="btnWallYes" class="action ready">Sim</button>
+        <button id="btnWallNo" class="action lob">Não</button>
+        <button id="btnWallDone" class="action ready hidden">✔ Barreira pronta</button>
+      </div>
+      <div id="prepBox" class="hidden">
+        <div id="prepTimer">10</div>
+        <div id="prepText"></div>
+        <button id="btnReady" class="action ready">✔ Preparado</button>
+      </div>
+    </div>
+    <div id="toast"></div>
+    <div id="goalBanner" class="hidden"></div>
+  </div>
+
+  <!-- Menu inicial -->
+  <div id="menu" class="screen hidden">
+    <div class="menu-wrap">
+      <header class="brand">
+        <div class="logo"><span>FB</span></div>
+        <div>
+          <h1>Futebol de Botão</h1>
+          <p>11 contra 11 · regra dos 3 toques · Prepare-se!</p>
+        </div>
+        <button id="btnFullMenu" class="ghost fs-btn" title="Tela cheia (F)">⛶ Tela cheia</button>
+        <button id="btnHelp" class="ghost">Como jogar</button>
+      </header>
+
+      <section class="modes">
+        <button class="mode on">Amistoso<small>Partida avulsa</small></button>
+        <button class="mode" id="btnLiga">Brasileirão 2027<small>Pontos corridos · progresso salvo</small></button>
+        <button class="mode" id="btnCopa">Copa do Brasil 2027<small>Mata-mata · pênaltis</small></button>
+      </section>
+
+      <section class="opts">
+        <div class="row"><label>Modo</label>
+          <div class="seg" id="optMode"><button data-v="1p">1 Jogador (contra a IA)</button><button data-v="2p">2 Jogadores (mesmo aparelho)</button></div>
+        </div>
+        <div class="row" id="rowDiff"><label>Dificuldade</label>
+          <div class="seg" id="optDiff"><button data-v="facil">Fácil</button><button data-v="medio">Médio</button><button data-v="dificil">Difícil</button><button data-v="super">Superdifícil</button></div>
+        </div>
+        <div class="row"><label>Partida até</label>
+          <div class="seg" id="optGoals"><button data-v="3">3 gols</button><button data-v="5">5 gols</button><button data-v="10">10 gols</button></div>
+        </div>
+        <div class="row"><label>Tempo de jogo</label>
+          <div class="seg" id="optTime"><button data-v="3">3 min</button><button data-v="5">5 min</button><button data-v="0">Sem limite</button></div>
+        </div>
+        <div class="row"><label>Gol só vale com "Prepare-se"</label>
+          <div class="seg" id="optRule"><button data-v="on">Sim (regra oficial)</button><button data-v="off">Não</button></div>
+        </div>
+      </section>
+
+      <section class="pickers">
+        <div class="picker" id="picker0"></div>
+        <div class="vs">VS</div>
+        <div class="picker" id="picker1"></div>
+      </section>
+
+      <div class="play-row"><button id="btnPlay" class="big">Jogar ▶</button></div>
+      <p class="foot">Times com cores e iniciais apenas para diversão; sem escudos oficiais.</p>
+    </div>
+  </div>
+
+  <!-- Torneios (Brasileirão / Copa do Brasil) -->
+  <div id="comp" class="screen hidden"></div>
+
+  <!-- Como jogar -->
+  <div id="help" class="modal hidden">
+    <div class="card">
+      <h2>Como jogar</h2>
+      <ul>
+        <li><b>Toque (palhetada):</b> segure um botão do seu time, puxe para trás (como estilingue) e solte. Quanto mais puxar, mais forte.</li>
+        <li><b>3 toques:</b> cada time pode tocar na bola no máximo 3 vezes seguidas. Depois disso, a vez passa.</li>
+        <li><b>Perde a vez</b> se o botão não tocar na bola.</li>
+        <li><b>Falta:</b> se o seu botão bater num botão adversário antes da bola, o jogo para e a bola fica parada no local para o adversário cobrar (quem fez a falta se afasta).</li>
+        <li><b>Bola na pequena área:</b> se a bola parar dentro da pequena área, ela é da defesa, que pode arrastar a bola para qualquer lugar da grande área antes de jogar.</li>
+        <li><b>Barreira:</b> em falta perto da área, quem defende escolhe se arma a barreira. Se sim, arrasta até 2 botões, que ficam fora do círculo vermelho (distância mínima da bola). A IA arma a dela sozinha.</li>
+        <li><b>Pênalti:</b> falta cometida dentro da sua própria grande área. A bola vai para a marca, só o cobrador fica perto, e o goleiro tem 10 segundos para se posicionar.</li>
+        <li><b>Chute a gol:</b> com a bola no campo de ataque, clique em <b>Prepare-se</b>. O adversário tem <b>10 segundos</b> para arrastar o goleiro dentro da pequena área e clicar em <b>Preparado</b>. Depois, chute!</li>
+        <li>Com a regra oficial ligada, gol sem "Prepare-se" não vale (tiro de meta). Gol contra sempre vale.</li>
+        <li>Depois do chute a gol, sendo gol ou não, a vez passa para o adversário.</li>
+        <li><b>Bola fora:</b> quem não tocou por último cobra. Pela linha lateral é <b>lateral</b>. Pela linha de fundo é <b>escanteio</b> se o último toque foi do time que defende (botão ou goleiro), ou <b>tiro de meta</b> se foi do time que ataca.</li>
+        <li><b>Força:</b> quando a mira fica <b>vermelha</b>, o toque sai 20% mais forte. Puxando mais um pouco, ela pisca no <b>vermelho extremo</b> (anel duplo) e o toque sai 35% mais forte.</li>
+        <li><b>Bola alta:</b> ligue o botão ⤴ (ou tecla A) antes do toque e a bola sobe um pouco, passando por cima dos botões. O goleiro ainda pode defender. Vale só para aquele toque. A IA também usa.</li>
+        <li><b>Cobranças:</b> em lateral, falta, escanteio e tiro de meta, o modo <b>✋ Posicionar cobrador</b> começa ligado: arraste um botão seu até a área amarela em volta da bola e depois puxe para cobrar. Se não quiser mover nenhum, desligue o botão.</li>
+        <li><b>Cronômetro:</b> 3 min, 5 min ou sem limite (no menu). Para com a bola parada (falta, lateral, escanteio, tiro de meta, pênalti, gol e saída) e volta quando a bola é tocada. Acaba no tempo ou na meta de gols, o que vier primeiro.</li>
+        <li><b>Tela cheia:</b> botão ⛶ ou tecla F. <b>Posição do campo:</b> botão AUTO / H / V no placar (ou tecla V) troca entre automático, horizontal e vertical, até no meio do jogo.</li>
+        <li><b>Brasileirão 2027:</b> pontos corridos com os 20 clubes da Série A, jogos de 2 minutos corridos e progresso salvo neste aparelho. <b>Copa do Brasil 2027:</b> da 5ª fase à final, ida e volta até a semifinal, final em jogo único, pênaltis se empatar no placar somado.</li>
+      </ul>
+      <button id="btnHelpClose" class="big">Entendi</button>
+    </div>
+  </div>
+
+  <!-- Pausa -->
+  <div id="pause" class="modal hidden">
+    <div class="card small">
+      <h2>Pausa</h2>
+      <button id="btnResume" class="big">Continuar</button>
+      <button id="btnRestart" class="ghost wide">Reiniciar partida</button>
+      <button id="btnSound" class="ghost wide">🔊 Som</button>
+      <button id="btnOrient2" class="ghost wide">Campo: automático</button>
+      <button id="btnQuit" class="ghost wide">Voltar ao menu</button>
+    </div>
+  </div>
+
+  <!-- Fim de jogo -->
+  <div id="over" class="modal hidden">
+    <div class="card">
+      <h2 id="overTitle"></h2>
+      <div id="overScore"></div>
+      <table id="overStats"></table>
+      <div class="over-btns">
+        <button id="btnRematch" class="big">Revanche</button>
+        <button id="btnMenu" class="ghost">Voltar ao menu</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/teams.js"></script>
+  <script src="js/physics.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/comp.js"></script>
+  <script src="js/menu.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
