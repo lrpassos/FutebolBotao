@@ -50,6 +50,7 @@
       <div id="prepBox" class="hidden">
         <div id="prepTimer">10</div>
         <div id="prepText"></div>
+        <button id="btnTilt" class="action lob" title="Deixar o goleiro em diagonal (tecla G)">⟳ Girar</button>
         <button id="btnReady" class="action ready">✔ Preparado</button>
       </div>
     </div>
@@ -168,9 +169,9 @@
         <li>Com a regra oficial ligada, gol sem "Prepare-se" não vale (tiro de meta). Gol contra sempre vale.</li>
         <li>Depois do chute a gol, sendo gol ou não, a vez passa para o adversário.</li>
         <li><b>Bola fora:</b> quem não tocou por último cobra. Pela linha lateral é <b>lateral</b>. Pela linha de fundo é <b>escanteio</b> se o último toque foi do time que defende (botão ou goleiro), ou <b>tiro de meta</b> se foi do time que ataca.</li>
-        <li><b>Força:</b> quando a mira fica <b>vermelha</b>, o toque sai 20% mais forte. Puxando mais um pouco, ela pisca no <b>vermelho extremo</b> (anel duplo) e o toque sai 35% mais forte.</li>
+        <li><b>Força:</b> quando a mira fica <b>vermelha</b>, o toque sai 20% mais forte. Puxando mais um pouco, ela pisca no <b>vermelho extremo</b> (anel duplo) e o toque sai 70% mais forte e vai bem mais longe.</li>
         <li><b>Bola alta:</b> ligue o botão ⤴ (ou tecla A) antes do toque e a bola sobe um pouco, passando por cima dos botões. O goleiro ainda pode defender. Vale só para aquele toque. A IA também usa.</li>
-        <li><b>Travessão:</b> chute rasteiro passa por baixo. Bola alta que chega muito alta ao gol bate no travessão e volta para o campo.</li>
+        <li><b>Goleiro em diagonal:</b> no Prepare-se, arraste o goleiro para qualquer lado e toque em <b>⟳ Girar</b> (ou tecla G) para inclinar. A bola rebate conforme a inclinação.</li>
         <li><b>Cobranças:</b> em lateral, falta, escanteio e tiro de meta, o modo <b>✋ Posicionar cobrador</b> começa ligado: arraste um botão seu até a área amarela em volta da bola e depois puxe para cobrar. Se não quiser mover nenhum, desligue o botão.</li>
         <li><b>Cronômetro:</b> 3 min, 5 min ou sem limite (no menu). Para com a bola parada (falta, lateral, escanteio, tiro de meta, pênalti, gol e saída) e volta quando a bola é tocada. Acaba no tempo ou na meta de gols, o que vier primeiro.</li>
         <li><b>Tela cheia:</b> botão ⛶ ou tecla F. <b>Posição do campo:</b> botão AUTO / H / V no placar (ou tecla V) troca entre automático, horizontal e vertical, até no meio do jogo.</li>
@@ -189,7 +190,6 @@
     <div class="card small">
       <h2>Pausa</h2>
       <button id="btnResume" class="big">Continuar</button>
-      <button id="btnRestart" class="ghost wide">Reiniciar partida</button>
       <button id="btnSound" class="ghost wide">🔊 Som</button>
       <button id="btnOrient2" class="ghost wide">Campo: automático</button>
       <button id="btnQuit" class="ghost wide">Voltar ao menu</button>

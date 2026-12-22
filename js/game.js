@@ -43,7 +43,7 @@ FB.Game = (function () {
     var sideAct = !sideHud && Math.min(cw, ch) >= 600;
     document.body.classList.toggle('side-actions', sideAct);
     if (sideAct) side = Math.max(side, 88);
-    if (phone && ch > cw) { top = 92; bottom = 116; }
+    if (phone && ch > cw) { top = 104; bottom = 116; }
     var aw = cw - side * 2, ah = ch - top - bottom;
     // posição do campo: 'auto' segue a tela; 'h' horizontal; 'v' vertical
     var portrait = sideHud ? false : G.orient === 'v' ? true : G.orient === 'h' ? false : ah > aw * 1.05;
@@ -53,6 +53,7 @@ FB.Game = (function () {
     // ox/oy apontam sempre para o canto da moldura completa (BX0/BY0), que pode ficar fora da tela
     if (!portrait) { ox -= (x0 - F.BX0) * s; oy -= (y0 - F.BY0) * s; }
     else { ox -= (y0 - F.BY0) * s; oy -= (F.BX1 - x1) * s; }
+    document.body.classList.toggle('fv', portrait);   // campo em pé
     G.view = { s: s, portrait: portrait, full: full, ox: ox, oy: oy };
     fieldLayer.width = canvas.width; fieldLayer.height = canvas.height;
     fieldCtx.setTransform(1, 0, 0, 1, 0, 0);
@@ -188,7 +189,6 @@ FB.Game = (function () {
         // bola bateu forte no goleiro: ele cai e levanta depois de 3 segundos
         if (a.isBall && speed > 140 && obj && !(G.kDown[obj.team] > 0)) G.kDown[obj.team] = KDOWN;
       }
-      else if (b === 'bar') { S.post(speed); toast('No travessão!', 1500); }
       else if (b === 'land') S.wall(speed * 2);
     } else if (a.isBall || b.isBall) S.hit(speed);
     else S.clack(speed);
@@ -511,7 +511,7 @@ FB.Game = (function () {
       putFree(b, lineX + side * (Math.random() * 40), py + alt * (110 + Math.random() * 150));
     });
     // goleiro volta para o gol
-    var k = w.keepers[foulTeam]; k.x = foulTeam === 0 ? F.KHX + 6 : W - F.KHX - 6; k.y = H / 2;
+    var k = w.keepers[foulTeam]; k.x = foulTeam === 0 ? F.KHX + 6 : W - F.KHX - 6; k.y = H / 2; k.ang = 0;
     G.turn = kickTeam; G.touches = 0; G.announced = false; G.state = 'aim'; G.prep = null;
     G.penaltyKicker = kicker;
     endSetPiece();
@@ -832,11 +832,12 @@ FB.Game = (function () {
     S.whistle('short');
     if (!G.human[def]) {
       var k = G.world.keepers[def], spot = clampKeeper(def, FB.AI.keeperSpot(G, def));
+      k.ang = 0;
       if (keeperOverlaps(k, spot.x, spot.y)) spot = { x: k.x, y: k.y };
       G.prep.anim = { fx: k.x, fy: k.y, tx: spot.x, ty: spot.y, t: 0, dur: 0.7, wait: 0.6 + Math.random() * 0.6 };
       toast(G.teams[G.turn].name + ' vai chutar! O goleiro adversário está se posicionando…', 2000);
     } else {
-      toast((direct ? 'Falta direto para o gol! ' : 'Prepare-se! ') + G.teams[def].name + ': arraste o goleiro e clique em "Preparado".', 3000);
+      toast((direct ? 'Falta direto para o gol! ' : 'Prepare-se! ') + G.teams[def].name + ': arraste ou gire o goleiro e toque em "Preparado".', 3000);
     }
     updateHUD();
   }
@@ -850,16 +851,33 @@ FB.Game = (function () {
     maybeAI();
   }
 
-  function clampKeeper(def, p) {
-    var hx = F.KHX, hy = F.KHY;
+  function clampKeeper(def, p, ang) {
+    var ca = Math.abs(Math.cos(ang || 0)), sa = Math.abs(Math.sin(ang || 0));
+    var hx = F.KHX * ca + F.KHY * sa, hy = F.KHY * ca + F.KHX * sa;   // espaço que ele ocupa inclinado
     var x0 = def === 0 ? hx + 1 : W - F.SA_D + hx, x1 = def === 0 ? F.SA_D - hx : W - hx - 1;
     return { x: Math.max(x0, Math.min(x1, p.x)), y: Math.max(F.SA_Y1 + hy, Math.min(F.SA_Y2 - hy, p.y)) };
   }
-  function keeperOverlaps(k, x, y) {
+  function keeperOverlaps(k, x, y, ang) {
+    if (ang === undefined) ang = k.ang || 0;
+    var c = Math.cos(ang), s = Math.sin(ang);
     return G.world.bodies.some(function (b) {
-      var cx = Math.max(x - k.hx, Math.min(b.x, x + k.hx)), cy = Math.max(y - k.hy, Math.min(b.y, y + k.hy));
-      return Math.hypot(b.x - cx, b.y - cy) < b.r + 1;
+      var dx = b.x - x, dy = b.y - y, lx = dx * c + dy * s, ly = -dx * s + dy * c;
+      var cx = Math.max(-k.hx, Math.min(lx, k.hx)), cy = Math.max(-k.hy, Math.min(ly, k.hy));
+      return Math.hypot(lx - cx, ly - cy) < b.r + 1;
     });
+  }
+  // gira o goleiro: reto, meia diagonal, diagonal e o mesmo para o outro lado
+  var TILTS = [0, 22.5, 45, -45, -22.5];
+  function tiltKeeper() {
+    if (G.state !== 'prepare' || !G.human[G.prep.def] || G.paused) return;
+    var def = G.prep.def, k = G.world.keepers[def], i = TILTS.indexOf(Math.round((k.ang || 0) * 1800 / Math.PI) / 10);
+    for (var n = 1; n < TILTS.length; n++) {
+      var a = TILTS[(i + n) % TILTS.length] * Math.PI / 180, c = clampKeeper(def, k, a);
+      if (keeperOverlaps(k, c.x, c.y, a)) continue;   // não cabe por causa de um botão: tenta a próxima
+      k.ang = a; k.x = c.x; k.y = c.y; S.click();
+      return;
+    }
+    toast('Sem espaço para girar o goleiro aqui.', 1500);
   }
 
   /* ---------- IA ---------- */
@@ -954,7 +972,7 @@ FB.Game = (function () {
       }
     } else if (G.state === 'prepare' && G.human[G.prep.def]) {
       var k = G.world.keepers[G.prep.def];
-      if (Math.abs(p.x - k.x) < k.hx + tol && Math.abs(p.y - k.y) < k.hy + tol) {
+      if (Math.abs(p.x - k.x) < (k.ang ? k.hy : k.hx) + tol && Math.abs(p.y - k.y) < k.hy + tol) {
         G.drag = { type: 'keeper', ox: k.x - p.x, oy: k.y - p.y };
         canvas.setPointerCapture(e.pointerId);
         e.preventDefault();
@@ -980,7 +998,7 @@ FB.Game = (function () {
     }
     else if (G.state === 'prepare') {
       var def = G.prep.def, k = G.world.keepers[def];
-      var c = clampKeeper(def, { x: p.x + G.drag.ox, y: p.y + G.drag.oy });
+      var c = clampKeeper(def, { x: p.x + G.drag.ox, y: p.y + G.drag.oy }, k.ang);
       if (!keeperOverlaps(k, c.x, c.y)) { k.x = c.x; k.y = c.y; }
       else if (!keeperOverlaps(k, k.x, c.y)) k.y = c.y;
       else if (!keeperOverlaps(k, c.x, k.y)) k.x = c.x;
@@ -1103,43 +1121,51 @@ FB.Game = (function () {
       box.classList.remove('hidden');
       var defHuman = G.human[G.prep.def];
       $('btnReady').classList.toggle('hidden', !defHuman);
+      $('btnTilt').classList.toggle('hidden', !defHuman);
       $('prepText').textContent = defHuman ? 'Goleiro do ' + G.teams[G.prep.def].name + ': arraste para posicionar' : 'Goleiro do ' + G.teams[G.prep.def].name + ' se posicionando…';
       $('prepTimer').textContent = Math.ceil(G.prep.t);
-      // meio da tela, sem tapar a bola nem o goleiro
-      var pk = G.world.keepers[G.prep.def], pb = G.world.ball;
-      centerFree(box, [{ x: pb.x, y: pb.y, r: pb.r, pad: 14, c: 900 }, { x: pk.x, y: pk.y, r: pk.hy, pad: 24, c: 900 }]);
+      placeBehind(box, 1 - G.prep.def);
     } else if (G.state === 'moving') {
       hint.textContent = '';
     }
-    // liberado: vai para o meio da tela; bloqueado (bola na defesa): fica no lugar de sempre
+    // liberado: vai para trás do gol adversário; bloqueado (bola na defesa): fica no lugar de sempre
     placePrep(!prepBtn.classList.contains('hidden') && !prepBtn.disabled);
   }
 
-  // Prepare-se no meio da tela: fica o mais perto possível do centro sem tapar a bola nem os botões de quem joga
+  // Prepare-se liberado: um pouco atrás do gol adversário; bloqueado: no lugar de sempre
   function placePrep(mid) {
     var btn = $('btnPrep'), par = mid ? $('hud') : document.querySelector('.side-right');
     if (btn.parentNode !== par) par.appendChild(btn);
     btn.classList.toggle('mid', mid);
     btn.style.left = btn.style.top = '';
-    if (mid) centerFree(btn, G.world.bodies.map(function (b) {
-      return { x: b.x, y: b.y, r: b.r, pad: b.isBall ? 14 : 5, c: b.isBall ? 900 : b.team === G.turn ? 600 : 40 };
-    }));
+    if (mid) placeBehind(btn, G.turn);
   }
-  // coloca o elemento no ponto mais perto do centro do campo que não tape os itens da lista
-  function centerFree(btn, items) {
+  // coloca o elemento atrás do gol que o time "att" ataca, sem tapar goleiro, botões, placar nem os outros comandos
+  function placeBehind(el, att) {
     if (!G.view || !G.world) return;
-    var c = toScreen(W / 2, H / 2), s = G.view.s, hw = btn.offsetWidth / 2, hh = btn.offsetHeight / 2;
-    var obs = items.map(function (i) { var p = toScreen(i.x, i.y); return { x: p.x, y: p.y, r: i.r * s + i.pad, c: i.c }; });
-    var best = null, bc = 1e9, mx = (G.view.portrait ? H : W) * s * 0.4, my = (G.view.portrait ? W : H) * s * 0.4;
-    for (var dx = -mx; dx <= mx + 0.1; dx += mx / 10) for (var dy = -my; dy <= my + 0.1; dy += my / 10) {
-      var x = c.x + dx, y = c.y + dy, cost = Math.hypot(dx, dy);
-      obs.forEach(function (o) {
-        var ex = Math.max(0, Math.abs(o.x - x) - hw), ey = Math.max(0, Math.abs(o.y - y) - hh);
-        if (Math.hypot(ex, ey) < o.r) cost += o.c;
-      });
+    var v = G.view, s = v.s, hw = el.offsetWidth / 2, hh = el.offsetHeight / 2, gx = att === 0 ? W : 0, out = att === 0 ? 1 : -1;
+    var g = toScreen(gx, H / 2), ux = v.portrait ? 0 : out, uy = v.portrait ? -out : 0;   // direção para fora do campo
+    var half = v.portrait ? hh : hw, near = Math.max(4, F.GD * s * 0.5);
+    var tx = g.x + ux * (near + half), ty = g.y + uy * (near + half);
+    var obs = [];
+    function rect(l, t, r, b, c) { obs.push({ l: l, t: t, r: r, b: b, c: c }); }
+    ['.hud-top .icon-btn', '.sb-team', '.sb-score', '#goalTarget', '#clock', '#turnLabel', '#touchLabel', '#hint', '#btnLob', '#btnPet', '#btnPlace'].forEach(function (q) {
+      Array.prototype.forEach.call(document.querySelectorAll(q), function (e) { var b = e.getBoundingClientRect(); if (b.width) rect(b.left, b.top, b.right, b.bottom, 900); });
+    });
+    function disc(x, y, r, c) { var p = toScreen(x, y); r *= s; rect(p.x - r, p.y - r, p.x + r, p.y + r, c); }
+    G.world.bodies.forEach(function (b) { disc(b.x, b.y, b.r, b.isBall ? 900 : b.team === G.turn ? 600 : 200); });
+    var k = G.world.keepers[1 - att]; disc(k.x, k.y, k.hy, 900);
+    var a = toScreen(0, 0), z = toScreen(W, H);
+    rect(Math.min(a.x, z.x), Math.min(a.y, z.y), Math.max(a.x, z.x), Math.max(a.y, z.y), 500);   // dentro das linhas do campo
+    var best = null, bc = 1e9, sw = window.innerWidth, sh = window.innerHeight;
+    for (var o = -90; o <= 90; o += 3) for (var d = -320; d <= 320; d += 8) {
+      var x = tx + ux * o + (v.portrait ? d : 0), y = ty + uy * o + (v.portrait ? 0 : d);
+      x = Math.max(hw + 3, Math.min(sw - hw - 3, x)); y = Math.max(hh + 3, Math.min(sh - hh - 3, y));
+      var cost = Math.abs(o) + Math.abs(d) * 0.6;
+      for (var i = 0; i < obs.length; i++) { var r = obs[i]; if (x + hw > r.l + 1 && x - hw < r.r - 1 && y + hh > r.t + 1 && y - hh < r.b - 1) cost += r.c; }
       if (cost < bc) { bc = cost; best = { x: x, y: y }; }
     }
-    btn.style.left = best.x + 'px'; btn.style.top = best.y + 'px';
+    if (best) { el.style.left = best.x + 'px'; el.style.top = best.y + 'px'; }
   }
 
   var toastHideTimer = null;
@@ -1326,9 +1352,7 @@ FB.Game = (function () {
       R.drawButton(ctx, b.x, b.y, b.r, G.teams[b.team], b.num, rot, { glow: g });
     }
     R.drawTrail(ctx, w.ball);
-    // bola rasteira passa por baixo do travessão; bola alta aparece por cima
-    if (w.ball.z < F.BAR_Z) { R.drawBall(ctx, w.ball); R.drawBars(ctx); }
-    else { R.drawBars(ctx); R.drawBall(ctx, w.ball); }
+    R.drawBall(ctx, w.ball);
     $('btnPrep').classList.toggle('off', !!G.drag);   // some enquanto o jogador está puxando um botão
 
     if (G.drag && G.drag.type === 'flick') {
@@ -1433,9 +1457,10 @@ FB.Game = (function () {
     canvas.addEventListener('pointercancel', function () { G.drag = null; });
     $('btnPrep').addEventListener('click', function () { S.init(); if (G.human[G.turn]) beginPrepare(); });
     $('btnReady').addEventListener('click', function () { if (G.state === 'prepare' && G.human[G.prep.def]) endPrepare(); });
+    $('btnTilt').addEventListener('click', tiltKeeper);
+    document.addEventListener('keydown', function (e) { if (e.key === 'g' || e.key === 'G') tiltKeeper(); });
     $('btnPause').addEventListener('click', function () { pause(true); });
     $('btnResume').addEventListener('click', function () { pause(false); });
-    $('btnRestart').addEventListener('click', function () { start(G.cfg); });
     $('btnSound').addEventListener('click', function () { S.toggle(); pause(true); });
     $('btnQuit').addEventListener('click', function () {
       // no torneio volta para a tela do torneio (a partida abandonada não conta)

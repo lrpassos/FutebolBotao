@@ -31,7 +31,6 @@ window.FB = window.FB || {};
   ];
   var POSTS = [[0, GY1], [0, GY2], [W, GY1], [W, GY2]];
   var POSTR = 5;
-  F.BAR_Z = 26;   // altura do travessão: bola rasteira passa por baixo, bola alta bate e volta
   F.SEGS = SEGS; F.POSTS = POSTS; F.POSTR = POSTR;
 
   // atrito: [amortecimento exponencial, desaceleração constante]
@@ -91,7 +90,20 @@ window.FB = window.FB || {};
     }
   }
 
+  // goleiro inclinado: gira a bola para o "lado reto" do goleiro, calcula a batida e desgira
   function keeperHit(w, b, k) {
+    if (!k.ang) return keeperBox(w, b, k);
+    var dx = b.x - k.x, dy = b.y - k.y;
+    if (Math.hypot(dx, dy) > k.hx + k.hy + b.r) return;
+    var c = Math.cos(k.ang), s = Math.sin(k.ang), vx = b.vx, vy = b.vy;
+    b.x = k.x + dx * c + dy * s; b.y = k.y - dx * s + dy * c;
+    b.vx = vx * c + vy * s; b.vy = -vx * s + vy * c;
+    keeperBox(w, b, k);
+    dx = b.x - k.x; dy = b.y - k.y; vx = b.vx; vy = b.vy;
+    b.x = k.x + dx * c - dy * s; b.y = k.y + dx * s + dy * c;
+    b.vx = vx * c - vy * s; b.vy = vx * s + vy * c;
+  }
+  function keeperBox(w, b, k) {
     var cx = Math.max(k.x - k.hx, Math.min(b.x, k.x + k.hx));
     var cy = Math.max(k.y - k.hy, Math.min(b.y, k.y + k.hy));
     var dx = b.x - cx, dy = b.y - cy, d2 = dx * dx + dy * dy;
@@ -135,18 +147,14 @@ window.FB = window.FB || {};
     }
   }
 
-  // travessão: bola alta chegando ao gol entre as traves bate e volta para o campo
-  function barHit(w, b) {
-    if (b.z < F.BAR_Z || b.y <= GY1 || b.y >= GY2) return;
-    var side = b.x < W / 2 ? 1 : -1, d = side > 0 ? b.x : W - b.x, rr = b.r + 3;
-    if (d < 0 || d >= rr || b.vx * side >= 0) return;
-    var v = Math.abs(b.vx);
-    b.x += side * (rr - d);
-    b.vx = side * v * 0.55; b.vz = Math.min(b.vz, 0);
-    if (w.onContact) w.onContact(b, 'bar', v, null);
-  }
-
+  // toque muito forte: divide o passo para nada atravessar moldura, trave ou goleiro
   World.prototype.step = function (dt) {
+    var m = 0, bs = this.bodies;
+    for (var i = 0; i < bs.length; i++) m = Math.max(m, Math.abs(bs[i].vx) + Math.abs(bs[i].vy));
+    var n = Math.min(6, Math.max(1, Math.ceil(m * dt / 6)));
+    for (i = 0; i < n; i++) this.stepOnce(dt / n);
+  };
+  World.prototype.stepOnce = function (dt) {
     var bs = this.bodies, n = bs.length, i, j, b;
     // bola no alto (toque por cima): gravidade e quique
     var bl = this.ball;
@@ -197,7 +205,6 @@ window.FB = window.FB || {};
         }
       }
     }
-    if (bl && bl.z > 0) barHit(this, bl);
     // objetos fixos
     for (i = 0; i < n; i++) {
       b = bs[i];
@@ -254,9 +261,9 @@ window.FB = window.FB || {};
     }
   }
   // Faixa vermelha da puxada (>= 80%): toque 20% mais forte
-  // Vermelho extremo: puxar além do máximo (até 125%); a partir de 115% o toque sai 35% mais forte
+  // Vermelho extremo: puxar além do máximo (até 125%); a partir de 115% o toque sai 70% mais forte
   F.RED = 0.8; F.BOOST = 1.2;
-  F.EXT_PULL = 1.25; F.EXT_AT = 1.15; F.BOOST_X = 1.35;
+  F.EXT_PULL = 1.25; F.EXT_AT = 1.15; F.BOOST_X = 1.7;
   FB.boostVel = function (vx, vy, extreme) {
     var k = extreme ? F.BOOST_X : (Math.hypot(vx, vy) / F.MAXV >= F.RED - 1e-6 ? F.BOOST : 1);
     return { vx: vx * k, vy: vy * k };
