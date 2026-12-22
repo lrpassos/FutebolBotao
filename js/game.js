@@ -35,11 +35,15 @@ FB.Game = (function () {
     document.body.style.setProperty('--sideW', sideW + 'px');
     // tablet (toque): placar e botões são maiores, então reserva um pouco mais de espaço
     var tablet = window.matchMedia && matchMedia('(pointer: coarse) and (min-width: 761px) and (max-width: 1366px)').matches;
+    // celular: dica em cima e botões numa linha só embaixo (em pé precisa de mais espaço)
+    var phone = !sideHud && Math.min(cw, ch) < 600;
+    document.body.classList.toggle('phone', phone);
     var top = sideHud ? 4 : full ? 40 : tablet ? 70 : 62, bottom = sideHud ? 4 : full ? 50 : tablet ? 86 : 74, side = sideHud ? sideW : full ? 0 : 6;
     // Bola alta / Peteleco à esquerda e Prepare-se à direita (tablet e computador); no celular ficam embaixo
     var sideAct = !sideHud && Math.min(cw, ch) >= 600;
     document.body.classList.toggle('side-actions', sideAct);
     if (sideAct) side = Math.max(side, 88);
+    if (phone && ch > cw) { top = 92; bottom = 116; }
     var aw = cw - side * 2, ah = ch - top - bottom;
     // posição do campo: 'auto' segue a tela; 'h' horizontal; 'v' vertical
     var portrait = sideHud ? false : G.orient === 'v' ? true : G.orient === 'h' ? false : ah > aw * 1.05;
@@ -409,8 +413,8 @@ FB.Game = (function () {
     toast('Falta! Bola parada para o ' + G.teams[o].name + ' cobrar.', 2600);
     // falta perto da área de quem fez: barreira
     var gx = t === 0 ? 0 : W;
-    // barreira: quem defende (pessoa) pode armar em qualquer falta; a IA arma quando a falta é perto do gol dela
-    if (G.human[t] || near) return askWall(t);
+    // barreira: só quando quem cobra já está no campo de ataque (pode chutar a gol); a IA arma quando é perto do gol dela
+    if ((G.human[t] && ballInAttack(1 - t)) || near) return askWall(t);
     G.state = 'aim';
     startSetPiece('falta');
     updateHUD();
@@ -1049,6 +1053,8 @@ FB.Game = (function () {
     prepBtn.classList.add('hidden'); box.classList.add('hidden');
     var wbox = $('wallBox');
     wbox.classList.toggle('hidden', G.state !== 'wall' || !G.wall);
+    // a pergunta (Sim/Não) aparece no meio da tela no celular; ao arrumar a barreira volta para baixo
+    wbox.classList.toggle('ask', G.state === 'wall' && !!G.wall && G.human[G.wall.def] && !G.wall.active);
     if (G.state === 'wall' && G.wall) {
       var dn = G.teams[G.wall.def].name, hum = G.human[G.wall.def];
       $('btnWallYes').classList.toggle('hidden', !hum || G.wall.active);
@@ -1070,6 +1076,7 @@ FB.Game = (function () {
     placeBtn.classList.toggle('on', !!G.placeMode);
     var pm = placeMax();
     placeBtn.textContent = (pm > 1 ? '✋ Posicionar jogadores (' + (G.placed ? G.placed.length : 0) + '/' + pm + ')' : '✋ Posicionar cobrador') + (G.placeMode ? ': LIGADO' : '');
+    if (document.body.classList.contains('phone')) placeBtn.textContent = '✋ Mover' + (pm > 1 ? ' ' + (G.placed ? G.placed.length : 0) + '/' + pm : '');   // celular: texto curto para caber
     hint.textContent = '';
     if (G.state === 'aim') {
       if (G.announced) {

@@ -283,3 +283,33 @@ summary { cursor: pointer; font-weight: 800; }
 .grp .standings { font-size: 13px; }
 .grp .standings th, .grp .standings td { padding: 6px 3px; }
 .grp .standings td.tn { white-space: normal; }
+/* ---------- Celular: nada sai da tela ---------- */
+body.phone .hud-bottom { gap: 6px; padding: 6px 8px; padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+body.phone .hud-bottom .action { flex: 1 1 0; min-width: 0; max-width: 170px; min-height: 46px; white-space: normal; padding: 6px 4px; font-size: 13px; line-height: 1.15; }
+body.phone #hint { flex: 1 1 0; min-width: 0; font-size: 12px; line-height: 1.2; padding: 5px 8px; }
+body.phone #prepBox, body.phone #wallBox { min-width: 0; max-width: 100%; }
+body.phone #prepBox .action, body.phone #wallBox .action { flex: 0 0 auto; min-width: 90px; padding: 6px 12px; font-size: 15px; }
+@media (orientation: portrait) {
+  body.phone .hud-bottom { flex-wrap: wrap; }
+  body.phone #hint { flex: 1 0 100%; max-width: 100%; }
+}
+body.phone #wallBox.ask, body.side-hud #wallBox.ask { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 6; flex-direction: row;
+  width: min(320px, 90vw); padding: 18px 14px; gap: 14px; background: rgba(0,0,0,.88); border-width: 2px; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
+body.phone #wallBox.ask #wallText, body.side-hud #wallBox.ask #wallText { flex: 1 0 100%; max-width: 100%; text-align: center; font-size: 16px; }
+body.phone #wallBox.ask .action, body.side-hud #wallBox.ask .action { flex: 1 1 0; max-width: none; min-height: 54px; font-size: 18px; }
+/* celular em pé: placar inteiro na primeira linha; vez e toques na linha de baixo */
+@media (orientation: portrait) {
+  body.phone .hud-top { gap: 5px; padding-left: 6px; padding-right: 6px; }
+  body.phone .hud-top .icon-btn { width: 34px; height: 38px; min-width: 34px; padding: 0 3px; }
+  body.phone .hud-top .orient-btn { width: 42px; font-size: 11px; }
+  body.phone .scoreboard { gap: 4px; }
+  body.phone .sb-team { flex: 0 0 auto; padding: 5px 5px; }
+  body.phone .sb-name { font-size: 14px; letter-spacing: 0; }
+  body.phone .sb-chip { display: none; }
+  body.phone .sb-score { font-size: 20px; padding: 2px 8px; gap: 4px; }
+  body.phone .sb-score small { bottom: -18px; font-size: 10px; line-height: 13px; }
+  body.phone .clock { font-size: 13px; min-width: 0; padding: 4px 5px; }
+  body.phone .turninfo { position: absolute; top: calc(max(6px, env(safe-area-inset-top)) + 61px); left: 0; right: 0; flex-direction: row; justify-content: center; gap: 6px; font-size: 12px; pointer-events: none; }
+  body.phone #turnLabel { max-width: 58vw; overflow: hidden; text-overflow: ellipsis; }
+  body.phone #toast { top: 96px; }
+}
