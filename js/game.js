@@ -188,6 +188,7 @@ FB.Game = (function () {
         // bola bateu forte no goleiro: ele cai e levanta depois de 3 segundos
         if (a.isBall && speed > 140 && obj && !(G.kDown[obj.team] > 0)) G.kDown[obj.team] = KDOWN;
       }
+      else if (b === 'bar') { S.post(speed); toast('No travessão!', 1500); }
       else if (b === 'land') S.wall(speed * 2);
     } else if (a.isBall || b.isBall) S.hit(speed);
     else S.clack(speed);
@@ -1104,9 +1105,41 @@ FB.Game = (function () {
       $('btnReady').classList.toggle('hidden', !defHuman);
       $('prepText').textContent = defHuman ? 'Goleiro do ' + G.teams[G.prep.def].name + ': arraste para posicionar' : 'Goleiro do ' + G.teams[G.prep.def].name + ' se posicionando…';
       $('prepTimer').textContent = Math.ceil(G.prep.t);
+      // meio da tela, sem tapar a bola nem o goleiro
+      var pk = G.world.keepers[G.prep.def], pb = G.world.ball;
+      centerFree(box, [{ x: pb.x, y: pb.y, r: pb.r, pad: 14, c: 900 }, { x: pk.x, y: pk.y, r: pk.hy, pad: 24, c: 900 }]);
     } else if (G.state === 'moving') {
       hint.textContent = '';
     }
+    // liberado: vai para o meio da tela; bloqueado (bola na defesa): fica no lugar de sempre
+    placePrep(!prepBtn.classList.contains('hidden') && !prepBtn.disabled);
+  }
+
+  // Prepare-se no meio da tela: fica o mais perto possível do centro sem tapar a bola nem os botões de quem joga
+  function placePrep(mid) {
+    var btn = $('btnPrep'), par = mid ? $('hud') : document.querySelector('.side-right');
+    if (btn.parentNode !== par) par.appendChild(btn);
+    btn.classList.toggle('mid', mid);
+    btn.style.left = btn.style.top = '';
+    if (mid) centerFree(btn, G.world.bodies.map(function (b) {
+      return { x: b.x, y: b.y, r: b.r, pad: b.isBall ? 14 : 5, c: b.isBall ? 900 : b.team === G.turn ? 600 : 40 };
+    }));
+  }
+  // coloca o elemento no ponto mais perto do centro do campo que não tape os itens da lista
+  function centerFree(btn, items) {
+    if (!G.view || !G.world) return;
+    var c = toScreen(W / 2, H / 2), s = G.view.s, hw = btn.offsetWidth / 2, hh = btn.offsetHeight / 2;
+    var obs = items.map(function (i) { var p = toScreen(i.x, i.y); return { x: p.x, y: p.y, r: i.r * s + i.pad, c: i.c }; });
+    var best = null, bc = 1e9, mx = (G.view.portrait ? H : W) * s * 0.4, my = (G.view.portrait ? W : H) * s * 0.4;
+    for (var dx = -mx; dx <= mx + 0.1; dx += mx / 10) for (var dy = -my; dy <= my + 0.1; dy += my / 10) {
+      var x = c.x + dx, y = c.y + dy, cost = Math.hypot(dx, dy);
+      obs.forEach(function (o) {
+        var ex = Math.max(0, Math.abs(o.x - x) - hw), ey = Math.max(0, Math.abs(o.y - y) - hh);
+        if (Math.hypot(ex, ey) < o.r) cost += o.c;
+      });
+      if (cost < bc) { bc = cost; best = { x: x, y: y }; }
+    }
+    btn.style.left = best.x + 'px'; btn.style.top = best.y + 'px';
   }
 
   var toastHideTimer = null;
@@ -1292,7 +1325,10 @@ FB.Game = (function () {
       if (G.aiAim && G.aiAim.body === b) g = 'rgba(255,255,255,0.8)';
       R.drawButton(ctx, b.x, b.y, b.r, G.teams[b.team], b.num, rot, { glow: g });
     }
-    R.drawBall(ctx, w.ball);
+    // bola rasteira passa por baixo do travessão; bola alta aparece por cima
+    if (w.ball.z < F.BAR_Z) { R.drawBall(ctx, w.ball); R.drawBars(ctx); }
+    else { R.drawBars(ctx); R.drawBall(ctx, w.ball); }
+    $('btnPrep').classList.toggle('off', !!G.drag);   // some enquanto o jogador está puxando um botão
 
     if (G.drag && G.drag.type === 'flick') {
       var db = G.drag.body, len = Math.hypot(db.x - G.drag.px, db.y - G.drag.py);
@@ -1389,7 +1425,7 @@ FB.Game = (function () {
     canvas = $('game'); ctx = canvas.getContext('2d');
     fieldLayer = document.createElement('canvas'); fieldCtx = fieldLayer.getContext('2d');
     resize();
-    window.addEventListener('resize', function () { resize(); });
+    window.addEventListener('resize', function () { resize(); updateHUD(); });
     canvas.addEventListener('pointerdown', onDown);
     canvas.addEventListener('pointermove', onMove);
     canvas.addEventListener('pointerup', onUp);

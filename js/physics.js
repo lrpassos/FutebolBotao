@@ -7,7 +7,7 @@ window.FB = window.FB || {};
   var F = FB.F = {
     W: W, H: H, M: M, GD: GD, GY1: GY1, GY2: GY2,
     BR: 22, BALLR: 9,            // raio do botão e da bola
-    KHX: 8, KHY: 23,            // meia largura / meia altura do goleiro
+    KHX: 9, KHY: 27,            // meia largura / meia altura do goleiro
     PEN: 110,                    // marca do pênalti
     SA_D: 55, SA_Y1: 185, SA_Y2: 455,   // pequena área
     FOUL_MIN: 120,               // batida mínima (velocidade de impacto) para ser falta; abaixo disso é só encostinho
@@ -31,6 +31,7 @@ window.FB = window.FB || {};
   ];
   var POSTS = [[0, GY1], [0, GY2], [W, GY1], [W, GY2]];
   var POSTR = 5;
+  F.BAR_Z = 26;   // altura do travessão: bola rasteira passa por baixo, bola alta bate e volta
   F.SEGS = SEGS; F.POSTS = POSTS; F.POSTR = POSTR;
 
   // atrito: [amortecimento exponencial, desaceleração constante]
@@ -134,6 +135,17 @@ window.FB = window.FB || {};
     }
   }
 
+  // travessão: bola alta chegando ao gol entre as traves bate e volta para o campo
+  function barHit(w, b) {
+    if (b.z < F.BAR_Z || b.y <= GY1 || b.y >= GY2) return;
+    var side = b.x < W / 2 ? 1 : -1, d = side > 0 ? b.x : W - b.x, rr = b.r + 3;
+    if (d < 0 || d >= rr || b.vx * side >= 0) return;
+    var v = Math.abs(b.vx);
+    b.x += side * (rr - d);
+    b.vx = side * v * 0.55; b.vz = Math.min(b.vz, 0);
+    if (w.onContact) w.onContact(b, 'bar', v, null);
+  }
+
   World.prototype.step = function (dt) {
     var bs = this.bodies, n = bs.length, i, j, b;
     // bola no alto (toque por cima): gravidade e quique
@@ -185,6 +197,7 @@ window.FB = window.FB || {};
         }
       }
     }
+    if (bl && bl.z > 0) barHit(this, bl);
     // objetos fixos
     for (i = 0; i < n; i++) {
       b = bs[i];

@@ -122,6 +122,21 @@ FB.R = (function () {
     dot(ctx, gx, y1, F.POSTR); dot(ctx, gx, y2, F.POSTR);
   }
 
+  // travessão: barra branca no alto, de uma trave à outra (a sombra no chão mostra a altura)
+  function drawBars(ctx) {
+    [0, W].forEach(function (gx) {
+      var y1 = F.GY1, y2 = F.GY2;
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = 'rgba(0,0,0,0.3)'; ctx.lineWidth = 6; line(ctx, gx + 6, y1 + 7, gx + 6, y2 + 7);
+      ctx.strokeStyle = '#8f979c'; ctx.lineWidth = 9; line(ctx, gx, y1, gx, y2);
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 6.5; line(ctx, gx, y1, gx, y2);
+      ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#8f979c'; ctx.lineWidth = 1.5;
+      [y1, y2].forEach(function (y) { circle(ctx, gx, y, F.POSTR + 1.5); ctx.fill(); ctx.stroke(); });
+      ctx.restore();
+    });
+  }
+
   function roundRect(ctx, x, y, w, h, r) {
     ctx.beginPath();
     ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
@@ -439,6 +454,6 @@ FB.R = (function () {
 
   return {
     shade: shade, lum: lum, drawField: drawField, drawCrowd: drawCrowd,drawButton: drawButton, drawKeeper: drawKeeper,
-    drawBall: drawBall, drawAim: drawAim, roundRect: roundRect
+    drawBall: drawBall, drawBars: drawBars, drawAim: drawAim, roundRect: roundRect
   };
 })();
