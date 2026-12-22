@@ -109,14 +109,15 @@ FB.Game = (function () {
   function start(cfg) {
     S.init();
     G.cfg = cfg;
-    G.teams = [FB.teamById(cfg.teams[0].cat, cfg.teams[0].idx), FB.teamById(cfg.teams[1].cat, cfg.teams[1].idx)];
+    // cores parecidas: quem joga em casa fica com a principal e o visitante usa a reserva
+    G.teams = FB.matchKits(FB.teamById(cfg.teams[0].cat, cfg.teams[0].idx), FB.teamById(cfg.teams[1].cat, cfg.teams[1].idx), cfg.home);
     G.human = [true, cfg.mode === '2p'];
     G.score = [0, 0];
     G.stats = newStats();
     G.session++;
     G.paused = false; G.particles = []; G.slowT = 0; G.timeScale = 1;
     G.clock = cfg.time ? cfg.time * 60 : null; G.timeUp = false; G.ballDead = true;
-    G.shootout = null; G.reported = false;
+    G.shootout = null; G.reported = false; G.extra = false;
     G.kDown = [0, 0]; G.restart = null; G.refT = 0;
     $('ref').classList.add('hidden');
     G.running = true;
@@ -601,6 +602,9 @@ FB.Game = (function () {
   // IA: escolhe para onde quer jogar, como uma pessoa faria, e põe o cobrador atrás da bola nessa linha.
   //  - perto do gol (falta/escanteio): mira o gol ou a área, onde estiver um companheiro livre
   //  - lateral / tiro de meta / falta longe: toca para o companheiro mais adiantado e desmarcado
+  //  - falta perto do gol adversário: quase sempre cobra direto (devolve true = já pede o "Prepare-se")
+  var AI_DIRECT = { facil: 0.5, medio: 0.75, dificil: 1, super: 1 };
+  var DIRECT_D = 430;   // distância máxima da falta até o gol para bater direto
   function aiPlaceKicker() {
     var t = G.turn, ball = G.world.ball, gx = t === 0 ? W : 0, fwd = t === 0 ? 1 : -1;
     var w = G.world, mine = w.bodies.filter(function (b) { return !b.isBall && b.team === t; })
@@ -618,11 +622,12 @@ FB.Game = (function () {
       return n;
     }
     var opts = [], dGoal = Math.hypot(gx - ball.x, H / 2 - ball.y);
+    var pd = AI_DIRECT[G.cfg.diff], direct = G.setPiece === 'falta' && ballInAttack(t) && dGoal < DIRECT_D && Math.random() < (pd === undefined ? 0.75 : pd);
     if (dGoal < 460) {
       // direto ao gol: canto alto ou baixo; barreira na frente = vale menos (a IA pode usar bola alta)
       [F.GY1 + 22, H / 2, F.GY2 - 22].forEach(function (gy) { opts.push({ x: gx, y: gy, v: 520 - dGoal * 0.6 - blockers(gx, gy) * 120 }); });
     }
-    mine.forEach(function (m) {
+    if (!direct) mine.forEach(function (m) {
       if (m === kicker) return;
       var d = Math.hypot(m.x - ball.x, m.y - ball.y);
       if (d < 90 || d > 420) return;
@@ -655,6 +660,7 @@ FB.Game = (function () {
       }
     }
     endSetPiece();
+    return direct;
   }
 
   function togglePlace() {
@@ -710,14 +716,22 @@ FB.Game = (function () {
   }
   function endOfTime() {
     G.aiAim = null; G.aiBusy = false;
+    if (needShootout() && G.cfg.extraTime && !G.extra) return startExtra();
     if (needShootout()) startShootout(); else gameOver();
+  }
+  // jogo único decisivo (cfg.extraTime, em segundos): empatou, tem prorrogação antes dos pênaltis
+  function startExtra() {
+    G.session++;   // descarta jogada da IA que ainda estava sendo pensada
+    G.extra = true; G.timeUp = false; G.clock = G.cfg.extraTime;
+    kickoff(1, false);
+    toast('Empate! Prorrogação de ' + G.cfg.extraTime + ' segundos.', 3000);
   }
   function startShootout() {
     G.shootout = { goals: [0, 0], kicks: [0, 0], kicker: 0 };
     G.clock = null; G.state = 'wait';
     updateClock(); updateHUD();
     S.whistle('start');
-    toast('Empate no placar somado: disputa de pênaltis! 5 cobranças para cada lado.', 3000);
+    toast((G.extra ? 'Continua empatado' : 'Empate no placar somado') + ': disputa de pênaltis! 5 cobranças para cada lado.', 3000);
     var token = G.session;
     setTimeout(function () { whenRunning(token, nextShootoutKick); }, 2200);
   }
@@ -776,6 +790,7 @@ FB.Game = (function () {
     else if (G.cfg.mode === '1p') title = win === 0 ? 'Vitória!' : 'Derrota';
     else title = G.teams[win].name + ' venceu!';
     if (so) title += ' (nos pênaltis)';
+    else if (G.extra) title += ' (na prorrogação)';
     else if (G.timeUp) title += ' (fim de tempo)';
     $('overTitle').textContent = title;
     $('overScore').innerHTML = '<span>' + G.teams[0].name + '</span><b>' + G.score[0] + ' × ' + G.score[1] + '</b><span>' + G.teams[1].name + '</span>' +
@@ -783,7 +798,7 @@ FB.Game = (function () {
     if (G.cfg.label) $('overScore').insertAdjacentHTML('afterbegin', '<div class="pens">' + G.cfg.label + '</div>');
     // torneio: registra o resultado na hora (fica salvo)
     var tour = typeof G.cfg.onEnd === 'function';
-    if (tour && !G.reported) { G.reported = true; G.cfg.onEnd({ score: G.score.slice(), pens: pens }); }
+    if (tour && !G.reported) { G.reported = true; G.cfg.onEnd({ score: G.score.slice(), pens: pens, extra: G.extra }); }
     $('btnRematch').textContent = tour ? 'Continuar' : 'Revanche';
     $('btnMenu').classList.toggle('hidden', tour);
     var st = G.stats, tot = (st[0].toques + st[1].toques) || 1;
@@ -803,7 +818,7 @@ FB.Game = (function () {
   }
 
   /* ---------- Prepare-se / goleiro ---------- */
-  function beginPrepare() {
+  function beginPrepare(direct) {
     if (G.state !== 'aim' || G.announced || !ballInAttack(G.turn) || noDirect()) return;
     G.kDown[1 - G.turn] = 0;   // goleiro levanta para se posicionar
     var def = 1 - G.turn;
@@ -816,7 +831,7 @@ FB.Game = (function () {
       G.prep.anim = { fx: k.x, fy: k.y, tx: spot.x, ty: spot.y, t: 0, dur: 0.7, wait: 0.6 + Math.random() * 0.6 };
       toast(G.teams[G.turn].name + ' vai chutar! O goleiro adversário está se posicionando…', 2000);
     } else {
-      toast('Prepare-se! ' + G.teams[def].name + ': arraste o goleiro e clique em "Preparado".', 3000);
+      toast((direct ? 'Falta direto para o gol! ' : 'Prepare-se! ') + G.teams[def].name + ': arraste o goleiro e clique em "Preparado".', 3000);
     }
     updateHUD();
   }
@@ -858,8 +873,8 @@ FB.Game = (function () {
       whenRunning(token, function () {
         if (stale() || G.human[G.turn]) { G.aiBusy = false; return; }
         if (G.gkBall === G.turn) aiPlaceBall(G.turn);
-        if (G.setPiece) aiPlaceKicker();
-        if (!G.announced && FB.AI.shouldAnnounce(G)) { G.aiBusy = false; beginPrepare(); return; }
+        var direct = G.setPiece ? aiPlaceKicker() : false;
+        if (!G.announced && (direct || FB.AI.shouldAnnounce(G))) { G.aiBusy = false; beginPrepare(direct); return; }
         FB.AI.plan(G, function (mv) {
           whenRunning(token, function () {
             if (stale()) { G.aiBusy = false; return; }

@@ -7,6 +7,8 @@ window.FB = window.FB || {};
     return { name: name, short: short, colors: colors, pat: pat, txt: txt || '#ffffff', gk: gk || '#f4f4f4' };
   }
 
+  function A(from, pot, t, pre) { t.from = from; t.pot = pot; t.pre = !!pre; return t; }
+
   FB.TEAMS = {
     // Série A 2027 (20 clubes): rebaixados em 2026 Botafogo, Internacional, Remo e Chapecoense;
     // promovidos da Série B 2026 Novorizontino, Juventude, Vila Nova e Fortaleza.
@@ -65,6 +67,53 @@ window.FB = window.FB || {};
       T('Benfica', 'BEN', ['#e3001b', '#ffffff'], 'solid'),
       T('Porto', 'POR', ['#00428c', '#ffffff'], 'stripes'),
       T('Ajax', 'AJA', ['#f2f2f2', '#d2122e'], 'band', '#111111')
+    ],
+    // Libertadores 2027: classificados de fora do Brasil (pot = pote aproximado; pre = vaga da fase preliminar, simulada)
+    america: [
+      A('ARG', 1, T('Boca Juniors', 'BOC', ['#003f8a', '#ffd400'], 'band', '#ffffff')),
+      A('ARG', 1, T('River Plate', 'RIV', ['#f4f4f4', '#d50000'], 'sash', '#111111', '#222222')),
+      A('URU', 1, T('Peñarol', 'PEN', ['#ffd400', '#111111'], 'stripes', '#ffffff', '#111111')),
+      A('PAR', 1, T('Olimpia', 'OLI', ['#f4f4f4', '#111111'], 'band', '#ffffff', '#222222')),
+      A('EQU', 1, T('Independiente del Valle', 'IDV', ['#111111', '#0a4fa3'], 'stripes')),
+      A('CHI', 2, T('Colo-Colo', 'COL', ['#f4f4f4', '#111111'], 'solid', '#111111', '#222222')),
+      A('CHI', 2, T('Universidad de Chile', 'UCH', ['#0a3a8c', '#d50000'], 'solid')),
+      A('COL', 2, T('Junior Barranquilla', 'JUN', ['#d50000', '#f4f4f4', '#0a3a8c'], 'stripes')),
+      A('BOL', 2, T('Bolívar', 'BOL', ['#6cb8e6', '#ffffff'], 'solid', '#0a2a66')),
+      A('PER', 2, T('Alianza Lima', 'ALI', ['#0a2a66', '#ffffff'], 'stripes')),
+      A('ARG', 2, T('Rosario Central', 'ROS', ['#0a3a8c', '#ffd400'], 'stripes')),
+      A('ARG', 3, T('Argentinos Juniors', 'ARJ', ['#d50000', '#ffffff'], 'sash')),
+      A('PER', 3, T('Universitario', 'UNI', ['#f3e6c0', '#8a1c2b'], 'solid', '#8a1c2b', '#8a1c2b')),
+      A('COL', 3, T('Santa Fe', 'SFE', ['#d50000', '#ffffff'], 'hband')),
+      A('BOL', 3, T('Always Ready', 'ALW', ['#f4f4f4', '#d50000'], 'sash', '#111111', '#d50000')),
+      A('PAR', 3, T('Nacional (PAR)', 'NAP', ['#f4f4f4', '#0a3a8c', '#d50000'], 'hband', '#0a3a8c', '#0a3a8c')),
+      A('ARG', 3, T('Belgrano', 'BEL', ['#6cb8e6', '#111111'], 'solid', '#111111')),
+      A('ARG', 3, T('Platense', 'PLA', ['#f4f4f4', '#5a3317'], 'band', '#ffffff', '#5a3317')),
+      A('URU', 3, T('Liverpool (URU)', 'LIV', ['#111111', '#0a4fa3'], 'halves')),
+      A('EQU', 4, T('Macará', 'MAC', ['#6cb8e6', '#ffffff'], 'stripes', '#0a2a66')),
+      A('VEN', 4, T('Carabobo', 'CAR', ['#7a1428', '#ffffff'], 'solid')),
+      A('VEN', 4, T('Metropolitanos', 'MET', ['#5b2a86', '#ffffff'], 'solid')),
+      A('URU', 4, T('Nacional (URU)', 'NAC', ['#f4f4f4', '#0a3a8c', '#d50000'], 'ring', '#0a3a8c', '#d50000'), 1),
+      A('COL', 4, T('Atlético Nacional', 'ATN', ['#00843d', '#f4f4f4'], 'stripes'), 1),
+      A('PAR', 4, T('Libertad', 'LIB', ['#111111', '#f4f4f4'], 'stripes'), 1),
+      A('ARG', 4, T('Independiente Rivadavia', 'IRI', ['#0a3a8c', '#ffffff'], 'solid'), 1),
+      A('VEN', 4, T('Deportivo Táchira', 'TAC', ['#ffd400', '#111111'], 'halves', '#ffffff', '#111111'), 1)
+    ],
+    // Mundial de Clubes: clubes das outras confederações (os que jogaram a edição de 2025)
+    mundo: [
+      A('ASI', 3, T('Al-Hilal', 'HIL', ['#0a4fa3', '#ffffff'], 'solid')),
+      A('ASI', 3, T('Urawa Reds', 'URA', ['#d50000', '#111111'], 'solid')),
+      A('NOR', 3, T('Monterrey', 'MTY', ['#0a2a66', '#ffffff'], 'stripes')),
+      A('NOR', 3, T('Pachuca', 'PAC', ['#0a3a8c', '#f4f4f4'], 'halves')),
+      A('AFR', 3, T('Al Ahly', 'AHL', ['#d50000', '#ffffff'], 'solid')),
+      A('AFR', 3, T('Wydad', 'WYD', ['#d50000', '#ffffff'], 'ring')),
+      A('NOR', 4, T('Inter Miami', 'MIA', ['#f5b5c8', '#111111'], 'solid', '#111111', '#111111')),
+      A('NOR', 4, T('Seattle Sounders', 'SEA', ['#4f9b2f', '#0a3a5c'], 'solid')),
+      A('NOR', 4, T('Los Angeles FC', 'LAF', ['#111111', '#c9a227'], 'solid', '#c9a227')),
+      A('ASI', 4, T('Al Ain', 'AIN', ['#5b2a86', '#ffffff'], 'solid')),
+      A('ASI', 4, T('Ulsan', 'ULS', ['#0a4fa3', '#ffd400'], 'stripes')),
+      A('AFR', 4, T('Espérance', 'EST', ['#d50000', '#ffd400'], 'stripes')),
+      A('AFR', 4, T('Mamelodi Sundowns', 'SUN', ['#ffd400', '#0a4fa3'], 'solid', '#0a4fa3', '#0a4fa3')),
+      A('OCE', 4, T('Auckland City', 'AUC', ['#0a2a66', '#f4f4f4'], 'band'))
     ]
   };
 
@@ -80,5 +129,58 @@ window.FB = window.FB || {};
   FB.teamById = function (cat, idx) {
     var list = FB.TEAMS[cat] || FB.TEAMS.brasil;
     return list[idx] || list[0];
+  };
+
+  /* ---------- camisa reserva: visitante troca de cor quando os dois times são parecidos ---------- */
+  // quanto cada cor aparece no botão, conforme o desenho
+  var SHARE = {
+    solid: [1], ring: [0.8, 0.2], stripes: [0.55, 0.45], hoops: [0.55, 0.45], halves: [0.5, 0.5],
+    tri: [0.34, 0.33, 0.33], sash: [0.65, 0.35], band: [0.65, 0.35], hband: [0.7, 0.15, 0.15]
+  };
+  function rgb(h) { var n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  // cor no espaço Lab: a distância entre duas cores fica parecida com o que o olho percebe
+  function lab(c) {
+    var v = c.map(function (x) { x /= 255; return x > 0.04045 ? Math.pow((x + 0.055) / 1.055, 2.4) : x / 12.92; });
+    var f = function (t) { return t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116; };
+    var x = f((v[0] * 0.4124 + v[1] * 0.3576 + v[2] * 0.1805) / 0.95047);
+    var y = f(v[0] * 0.2126 + v[1] * 0.7152 + v[2] * 0.0722);
+    var z = f((v[0] * 0.0193 + v[1] * 0.1192 + v[2] * 0.9505) / 1.08883);
+    return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+  }
+  function gap(a, b) { var p = lab(a), q = lab(b); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); }
+  function mix(t) {
+    var s = SHARE[t.pat] || [1], o = [0, 0, 0], tot = 0;
+    s.forEach(function (w, i) { var c = t.colors[i]; if (!c) return; rgb(c).forEach(function (v, k) { o[k] += v * w; }); tot += w; });
+    return o.map(function (v) { return v / tot; });
+  }
+  var NEAR = 38;   // abaixo disso as cores confundem no campo
+  FB.kitClash = function (a, b) {
+    var m = rgb(b.colors[0]);
+    if (gap(rgb(a.colors[0]), m) < NEAR) return true;
+    // listrados: a cor do visitante também aparece no mandante e, de longe, os dois ficam iguais
+    return a.colors.some(function (c) { return gap(rgb(c), m) < NEAR; }) && gap(mix(a), mix(b)) < 18;
+  };
+  // devolve o visitante já com a camisa certa (a própria, se não confundir com a do mandante)
+  FB.awayKit = function (home, away) {
+    if (!home || !away || !FB.kitClash(home, away)) return away;
+    var hs = SHARE[home.pat] || [1], best = null, bv = -1;
+    // primeiro as outras cores do próprio clube; depois branco e preto; amarelo só em último caso
+    var opts = away.colors.slice(1).map(function (c) { return [c, 30]; }).concat([['#f4f4f4', 10], ['#161616', 0], ['#ffd400', -60]]);
+    opts.forEach(function (o) {
+      var c = rgb(o[0]), d = Math.min(gap(c, rgb(home.colors[0])), gap(c, mix(home)));
+      if (d < NEAR) return;
+      // cor que também aparece bastante no mandante vale menos
+      home.colors.forEach(function (hc, i) { if (i && (hs[i] || 0) >= 0.3 && gap(c, rgb(hc)) < NEAR) d -= 35; });
+      var v = Math.min(d, 80) + o[1];
+      if (v > bv || best === null) { bv = v; best = o[0]; }
+    });
+    if (!best) return away;
+    // detalhe (aro) e iniciais na cor principal do clube, se der leitura; senão preto ou branco
+    var base = rgb(best), trim = away.colors.filter(function (c) { return gap(rgb(c), base) > 45; })[0] || (lab(base)[0] > 55 ? '#111111' : '#ffffff');
+    return Object.assign({}, away, { colors: [best, trim], pat: 'ring', txt: trim, alt: true });
+  };
+  // [time 0, time 1] prontos para o jogo; home: 0 ou 1 = mandante (campo neutro: o time 0 fica com a principal)
+  FB.matchKits = function (t0, t1, home) {
+    return home === 1 ? [FB.awayKit(t1, t0), t1] : [t0, FB.awayKit(t0, t1)];
   };
 })();

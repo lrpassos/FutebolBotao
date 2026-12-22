@@ -6,8 +6,8 @@ FB.AI = (function () {
   var P = {
     facil:   { nA: 0.13,  nP: 0.22, frac: 0.35, top: 6, kErr: 55, ann: 240, skipAnn: 0.35, think: 750, noLob: true },
     medio:   { nA: 0.055, nP: 0.10, frac: 0.6,  top: 3, kErr: 26, ann: 320, skipAnn: 0.1,  think: 650 },
-    dificil: { nA: 0.024, nP: 0.05, frac: 0.85, top: 1, kErr: 11, ann: 380, skipAnn: 0,    think: 550, smart: true },
-    super:   { nA: 0.009, nP: 0.02, frac: 1,    top: 1, kErr: 3,  ann: 430, skipAnn: 0,    think: 500, smart: true, expert: true }
+    dificil: { nA: 0.024, nP: 0.05, frac: 0.85, top: 1, kErr: 11, ann: 380, skipAnn: 0,    think: 550, smart: true, look: 4, robust: 6 },
+    super:   { nA: 0.009, nP: 0.02, frac: 1,    top: 1, kErr: 3,  ann: 430, skipAnn: 0,    think: 500, smart: true, expert: true, look: 8, robust: 10 }
   };
 
   function gauss() { return (Math.random() + Math.random() + Math.random() - 1.5) * 1.15; }
@@ -154,11 +154,58 @@ FB.AI = (function () {
     } else {
       s += dOpp * 1.2 + prog * 200;
     }
+    // a vez vai passar: não deixa a bola pronta para o adversário bater para o meu gol
+    if (p.smart && !continues) s -= behindScore(w, o) * (prog < 0.5 ? 1.1 : 0.35);
     if (prog < 0.25) s -= 300;
     if (sim.lob) s -= 90;   // bola alta só quando compensa
     // botão longe da bola = jogada arriscada (o erro de mira cresce com a distância): prefere o mais próximo
     s -= Math.max(0, sim.reach - 60) * (g.announced ? 0.5 : 1.1);
     return s + Math.random() * 2;
+  }
+
+  // chance de gol (0 a 1) se eu chutar com o campo deste jeito, já contando o goleiro bem colocado
+  function shotChance(g, w0, t) {
+    var ball0 = w0.ball, dir = dirOf(t), gx = goalX(t), def = 1 - t;
+    if (t === 0 ? ball0.x <= W / 2 : ball0.x >= W / 2) return 0;
+    var w = w0.clone(), ball = w.ball, k = w.keepers[def], side = def === 0 ? 1 : -1;
+    w.goal = null; w.out = null;
+    if (k) {
+      k.x = goalX(1 - def) + side * 32;
+      k.y = H / 2 + (ball.y - H / 2) * ((k.x - gx) / ((ball.x - gx) || 1));
+    }
+    var mine = w.bodies.filter(function (b) { return !b.isBall && b.team === t; })
+      .sort(function (a, b) { return dist(a, ball) - dist(b, ball); }).slice(0, 2);
+    var fake = { world: w, turn: t }, goals = 0, name = t === 0 ? 'R' : 'L';
+    mine.forEach(function (b) {
+      if (dist(b, ball) > 300) return;
+      [F.GY1 + 14, F.GY1 + 34, F.GY2 - 34, F.GY2 - 14].forEach(function (y) {
+        var dx = gx + dir * 25 - ball.x, dy = y - ball.y, dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
+        var ux = ball.x - dx * (b.r + ball.r) - b.x, uy = ball.y - dy * (b.r + ball.r) - b.y, ul = Math.hypot(ux, uy);
+        if (ul < 1 || (ux * dx + uy * dy) / ul < 0.35) return;
+        var c = { b: w.bodies.indexOf(b), vx: ux / ul * F.MAXV, vy: uy / ul * F.MAXV };
+        if (simulate(fake, c).w.goal === name) goals++;
+        else if (simulate(fake, Object.assign({ lob: true }, c)).w.goal === name) goals++;
+      });
+    });
+    return goals ? 0.4 + 0.6 * Math.min(1, (goals - 1) / 3) : 0;
+  }
+
+  // mesma jogada com a mira um pouco torta (o erro que a IA pode cometer)
+  function tilt(c, a) {
+    var cs = Math.cos(a), sn = Math.sin(a);
+    return Object.assign({}, c, { vx: c.vx * cs - c.vy * sn, vy: c.vx * sn + c.vy * cs });
+  }
+
+  // difícil e muito difícil: pensa melhor nas jogadas mais promissoras
+  //  - chute: prefere o que ainda entra se a mira sair um pouco torta
+  //  - passe: evita o que vira falta ou bola perdida por pouco e procura deixar a bola pronta para o chute
+  function refineOne(g, p, r) {
+    var offs = g.announced ? [-1, -0.5, 0.5, 1] : [-0.8, 0.8], sum = 0;
+    offs.forEach(function (o) { var c = tilt(r.c, o * p.nA); sum += score(g, p, simulate(g, c)); });
+    var s = (r.s + sum) / (offs.length + 1);
+    if (!g.announced && g.touches + 1 < 3 && !r.sim.w.goal && !r.sim.w.out && r.sim.rec.touched && r.sim.rec.first === 'ball')
+      s += 700 * shotChance(g, r.sim.w, g.turn);
+    r.s = s;
   }
 
   function plan(g, cb) {
@@ -167,12 +214,21 @@ FB.AI = (function () {
     function chunk() {
       if (token !== g.session) return;
       var end = Math.min(cands.length, i + 8);
-      for (; i < end; i++) res.push({ c: cands[i], s: score(g, p, simulate(g, cands[i])) });
-      if (i < cands.length) setTimeout(chunk, 0);
-      else finish();
+      for (; i < end; i++) { var sm = simulate(g, cands[i]); res.push({ c: cands[i], sim: sm, s: score(g, p, sm) }); }
+      if (i < cands.length) return setTimeout(chunk, 0);
+      res.sort(function (a, b) { return b.s - a.s; });
+      if (!p.smart) return finish();
+      best = res.slice(0, g.announced ? p.robust : p.look);
+      setTimeout(refine, 0);
+    }
+    var best = null, j = 0;
+    function refine() {
+      if (token !== g.session) return;
+      if (j < best.length) { refineOne(g, p, best[j++]); return setTimeout(refine, 0); }
+      res = best.sort(function (a, b) { return b.s - a.s; });
+      finish();
     }
     function finish() {
-      res.sort(function (a, b) { return b.s - a.s; });
       var pick = res[Math.floor(Math.random() * Math.min(p.top, res.length))].c;
       var ang = Math.atan2(pick.vy, pick.vx) + gauss() * p.nA;
       var sp = Math.min(F.MAXV, Math.hypot(pick.vx, pick.vy) * (1 + gauss() * p.nP));
@@ -194,6 +250,10 @@ FB.AI = (function () {
     });
     if (!shooter) return false;
     if (Math.random() < p.skipAnn) return false;
+    if (p.smart && g.touches < 2) {
+      // ainda tem toque sobrando: só chuta se tiver chance de verdade; senão procura posição melhor
+      return dgoal < p.ann * 1.3 && shotChance(g, w, t) >= 0.4;
+    }
     if (dgoal < p.ann) return true;
     if (g.touches === 2 && dgoal < p.ann * 1.5) return true;
     return false;

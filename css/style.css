@@ -276,3 +276,10 @@ summary { cursor: pointer; font-weight: 800; }
   .hud-top { height: 50px; }
   #toast { top: 56px; }
 }
+.nextmatch .diff-row { justify-content: center; margin: 12px 0; }
+.grps { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 10px; }
+.grp { background: rgba(0,0,0,.3); border: 1px solid rgba(255,255,255,.1); border-radius: 12px; padding: 6px 8px; min-width: 0; overflow-x: auto; }
+.grp h4 { margin: 4px 4px 6px; }
+.grp .standings { font-size: 13px; }
+.grp .standings th, .grp .standings td { padding: 6px 3px; }
+.grp .standings td.tn { white-space: normal; }

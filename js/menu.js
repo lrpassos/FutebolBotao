@@ -37,6 +37,7 @@ FB.Menu = (function () {
     var other = cfg.teams[1 - p];
     var labels = cfg.mode === '1p' ? ['Seu time', 'Adversário (IA)'] : ['Jogador 1', 'Jogador 2'];
     var team = FB.teamById(sel.cat, sel.idx);
+    if (p === 1) team = FB.awayKit(FB.teamById(other.cat, other.idx), team);   // o primeiro time é o da casa
     box.innerHTML = '';
     var head = document.createElement('div'); head.className = 'pk-head';
     head.innerHTML = '<div class="pk-title">' + labels[p] + '</div>';
@@ -47,13 +48,13 @@ FB.Menu = (function () {
     kx.translate(35, 15); kx.rotate(-Math.PI / 2);
     FB.R.drawKeeper(kx, { x: 0, y: 0, hx: 9, hy: 28 }, team);
     big.appendChild(kc);
-    var nm = document.createElement('div'); nm.className = 'pk-name'; nm.textContent = team.name;
+    var nm = document.createElement('div'); nm.className = 'pk-name'; nm.textContent = team.name + (team.alt ? ' (camisa reserva)' : '');
     big.appendChild(nm);
     head.appendChild(big);
     box.appendChild(head);
 
     var tabs = document.createElement('div'); tabs.className = 'seg small';
-    [['brasil', 'Série A 2027'], ['outros', 'Outros BR'], ['europa', 'Europa']].forEach(function (t) {
+    [['brasil', 'Série A 2027'], ['outros', 'Outros BR'], ['europa', 'Europa'], ['america', 'América do Sul'], ['mundo', 'Mundo']].forEach(function (t) {
       var b = document.createElement('button'); b.textContent = t[1];
       b.classList.toggle('on', tab === t[0]);
       b.onclick = function () { cfg.tabs[p] = t[0]; render(); };
@@ -115,6 +116,8 @@ FB.Menu = (function () {
     };
     $('btnLiga').onclick = function () { FB.Comp.open('liga'); };
     $('btnCopa').onclick = function () { FB.Comp.open('copa'); };
+    $('btnLiberta').onclick = function () { FB.Comp.open('liberta'); };
+    $('btnMundial').onclick = function () { FB.Comp.open('mundial'); };
     $('btnHelp').onclick = function () { $('help').classList.remove('hidden'); };
     $('btnHelpClose').onclick = function () { $('help').classList.add('hidden'); };
     show();
