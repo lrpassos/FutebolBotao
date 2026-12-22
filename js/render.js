@@ -23,11 +23,11 @@ FB.R = (function () {
     // moldura de madeira
     var x0 = -M - FR, y0 = -M - FR, ww = W + 2 * (M + FR), hh = H + 2 * (M + FR);
     var g = ctx.createLinearGradient(x0, y0, x0 + ww, y0 + hh);
-    g.addColorStop(0, '#e2c08a'); g.addColorStop(0.5, '#d4a96a'); g.addColorStop(1, '#c79a5b');
+    g.addColorStop(0, '#33485e'); g.addColorStop(0.5, '#142030'); g.addColorStop(1, '#25374a');
     ctx.fillStyle = g; roundRect(ctx, x0, y0, ww, hh, 10); ctx.fill();
     ctx.save(); roundRect(ctx, x0, y0, ww, hh, 10); ctx.clip();
-    ctx.strokeStyle = 'rgba(120,75,30,0.22)'; ctx.lineWidth = 1.2;
-    for (var i = 0; i < 70; i++) {
+    ctx.strokeStyle = 'rgba(160,210,255,0.05)'; ctx.lineWidth = 1.2;
+    for (var i = 0; i < 30; i++) {
       var yy = y0 + r() * hh, xx = x0 + r() * ww;
       ctx.beginPath(); ctx.moveTo(x0, yy);
       ctx.bezierCurveTo(xx, yy + (r() - 0.5) * 12, xx + 200, yy + (r() - 0.5) * 12, x0 + ww, yy + (r() - 0.5) * 8);
@@ -35,15 +35,26 @@ FB.R = (function () {
     }
     ctx.restore();
     // borda interna (chanfro)
-    ctx.strokeStyle = 'rgba(90,55,20,0.6)'; ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 3;
     ctx.strokeRect(-M - 1.5, -M - 1.5, W + 2 * M + 3, H + 2 * M + 3);
+    // fita de luz na moldura, em trechos, e parafusos nos cantos
+    ctx.save();
+    ctx.strokeStyle = '#2ff3ff'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.shadowColor = '#19d3ff'; ctx.shadowBlur = 16;
+    ctx.setLineDash([150, 22]);
+    var q = M + FR * 0.5;
+    line(ctx, -M + 14, -q, W + M - 14, -q); line(ctx, -M + 14, H + q, W + M - 14, H + q);
+    line(ctx, -q, -M + 14, -q, H + M - 14); line(ctx, W + q, -M + 14, W + q, H + M - 14);
+    ctx.restore();
+    [[-q, -q], [W + q, -q], [-q, H + q], [W + q, H + q]].forEach(function (c) {
+      ctx.fillStyle = '#9fb4c6'; dot(ctx, c[0], c[1], 6); ctx.fillStyle = '#1b2937'; dot(ctx, c[0], c[1], 3);
+    });
 
     // feltro verde
-    ctx.fillStyle = '#2e7a35';
+    ctx.fillStyle = '#1f7d45';
     ctx.fillRect(-M, -M, W + 2 * M, H + 2 * M);
     // faixas de "corte"
     for (var k = 0; k < 10; k++) {
-      if (k % 2) { ctx.fillStyle = 'rgba(0,0,0,0.045)'; ctx.fillRect(k * 100, -M, 100, H + 2 * M); }
+      if (k % 2) { ctx.fillStyle = 'rgba(0,20,40,0.13)'; ctx.fillRect(k * 100, -M, 100, H + 2 * M); }
     }
     // textura do tecido
     for (var s = 0; s < 9000; s++) {
@@ -66,7 +77,7 @@ FB.R = (function () {
     ctx.save();
     ctx.strokeStyle = 'rgba(255,255,255,0.88)'; ctx.fillStyle = 'rgba(255,255,255,0.9)';
     ctx.lineWidth = 3; ctx.lineCap = 'round';
-    ctx.shadowColor = 'rgba(255,255,255,0.35)'; ctx.shadowBlur = 2;
+    ctx.shadowColor = 'rgba(120,250,255,0.75)'; ctx.shadowBlur = 7;
     ctx.strokeRect(0, 0, W, H);
     line(ctx, W / 2, 0, W / 2, H);
     circle(ctx, W / 2, H / 2, F.CC); ctx.stroke();
@@ -96,17 +107,17 @@ FB.R = (function () {
     var GD = F.GD, y1 = F.GY1, y2 = F.GY2, xb = gx + side * GD;
     // bloco de madeira atrás da rede (até a moldura)
     var xe = gx + side * F.M;
-    ctx.fillStyle = '#c99a5c';
+    ctx.fillStyle = '#1c2b3b';
     ctx.fillRect(Math.min(xb, xe), y1, Math.abs(xe - xb), y2 - y1);
-    ctx.strokeStyle = 'rgba(90,55,20,0.6)'; ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(47,243,255,0.5)'; ctx.lineWidth = 2;
     ctx.strokeRect(Math.min(xb, xe), y1, Math.abs(xe - xb), y2 - y1);
     ctx.save();
     // fundo da rede
-    ctx.fillStyle = 'rgba(20,40,20,0.55)';
+    ctx.fillStyle = 'rgba(4,16,32,0.8)';
     ctx.fillRect(Math.min(gx, xb), y1, GD, y2 - y1);
     // rede
     ctx.beginPath(); ctx.rect(Math.min(gx, xb), y1, GD, y2 - y1); ctx.clip();
-    ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(150,240,255,0.55)'; ctx.lineWidth = 1;
     for (var d = -200; d < 200; d += 9) {
       line(ctx, gx + d, y1, gx + d + 160, y1 + 160 * 1);
       line(ctx, gx + d, y2, gx + d + 160, y2 - 160);
@@ -185,53 +196,85 @@ FB.R = (function () {
     }
   }
 
-  // b: {x,y,r,num}; rot: rotação do texto (retrato)
+  // cor da luz do botão: a mais viva do time, clareada se for escura
+  function neonOf(team) {
+    var best = team.colors[0], bs = -1;
+    team.colors.forEach(function (h) { var c = hexToRgb(h), s = Math.max(c[0], c[1], c[2]) - Math.min(c[0], c[1], c[2]); if (s > bs + 40) { bs = s; best = h; } });
+    if (bs < 30) return '#dff6ff';
+    return shade(best, lum(best) < 0.3 ? 0.3 : 0.12);
+  }
+
+  // o botão é desenhado uma vez por tamanho e guardado (fica leve no celular)
+  var sprites = {}, nSprites = 0, BOX = 1.35;
   function drawButton(ctx, x, y, r, team, num, rot, opts) {
-    opts = opts || {};
-    var c0 = team.colors[0];
-    // sombra
-    ctx.fillStyle = 'rgba(0,0,0,0.38)';
-    circle(ctx, x + r * 0.16, y + r * 0.2, r * 1.02); ctx.fill();
-    // lateral do disco (espessura)
-    ctx.fillStyle = shade(c0, -0.55);
-    circle(ctx, x + r * 0.05, y + r * 0.09, r); ctx.fill();
-    // face
-    ctx.save();
-    ctx.translate(x, y); ctx.rotate(rot || 0);
-    circle(ctx, 0, 0, r); ctx.clip();
-    paintPattern(ctx, r, team);
-    if (team.pat === 'ring') {
-      ctx.lineWidth = r * 0.24; ctx.strokeStyle = team.colors[1];
-      circle(ctx, 0, 0, r * 0.86); ctx.stroke();
+    var tr = ctx.getTransform(), px = Math.max(8, Math.round(r * Math.hypot(tr.a, tr.b) * 1.5));
+    var key = [team.short, team.colors.join(), team.pat, team.txt, num || 0, rot ? 1 : 0, px].join('|'), sp = sprites[key];
+    if (!sp) {
+      if (nSprites > 400) { sprites = {}; nSprites = 0; }
+      sp = document.createElement('canvas'); sp.width = sp.height = Math.ceil(px * BOX * 2);
+      var c = sp.getContext('2d'); c.scale(px, px); c.translate(BOX, BOX);
+      paintDisc(c, team, num, rot);
+      sprites[key] = sp; nSprites++;
     }
-    // brilho de acrílico
-    var g = ctx.createRadialGradient(-r * 0.35, -r * 0.45, r * 0.05, 0, 0, r * 1.05);
-    g.addColorStop(0, 'rgba(255,255,255,0.55)');
-    g.addColorStop(0.35, 'rgba(255,255,255,0.08)');
-    g.addColorStop(0.8, 'rgba(0,0,0,0.05)');
-    g.addColorStop(1, 'rgba(0,0,0,0.35)');
-    ctx.fillStyle = g; ctx.fillRect(-r, -r, 2 * r, 2 * r);
-    // emblema (iniciais) + número
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    var txt = team.txt, outline = lum(txt) > 0.5 ? 'rgba(0,0,0,0.55)' : 'rgba(255,255,255,0.6)';
-    ctx.font = '900 ' + (r * 0.56) + 'px "Arial Black", Arial, sans-serif';
-    ctx.lineWidth = r * 0.12; ctx.strokeStyle = outline; ctx.lineJoin = 'round';
-    ctx.strokeText(team.short, 0, -r * 0.1);
-    ctx.fillStyle = txt; ctx.fillText(team.short, 0, -r * 0.1);
-    if (num) {
-      ctx.font = '800 ' + (r * 0.4) + 'px Arial, sans-serif';
-      ctx.lineWidth = r * 0.09;
-      ctx.strokeText(String(num), 0, r * 0.52);
-      ctx.fillText(String(num), 0, r * 0.52);
+    var h = sp.width / px / 2 * r;
+    ctx.drawImage(sp, x - BOX * r, y - BOX * r, 2 * h, 2 * h);
+    if (opts && opts.glow) {
+      ctx.lineWidth = r * 0.14; ctx.strokeStyle = opts.glow;
+      circle(ctx, x, y, r + r * 0.2); ctx.stroke();
+    }
+  }
+
+  // disco de raio 1: sombra, aro de metal, anel de luz na cor do time, rosto com o uniforme e brilho de vidro
+  function paintDisc(ctx, team, num, rot) {
+    var neon = neonOf(team), g;
+    ctx.fillStyle = 'rgba(0,0,0,0.42)'; circle(ctx, 0.15, 0.2, 1.02); ctx.fill();
+    ctx.fillStyle = '#0a121b'; circle(ctx, 0.04, 0.09, 1); ctx.fill();
+    g = ctx.createLinearGradient(-0.7, -0.7, 0.7, 0.7);
+    g.addColorStop(0, '#ffffff'); g.addColorStop(0.35, '#93a8b8'); g.addColorStop(0.6, '#2d3c4a'); g.addColorStop(1, '#a9bccb');
+    ctx.fillStyle = g; circle(ctx, 0, 0, 1); ctx.fill();
+    ctx.fillStyle = '#08101a'; circle(ctx, 0, 0, 0.95); ctx.fill();
+    ctx.save();
+    ctx.lineWidth = 0.12; ctx.strokeStyle = neon; ctx.shadowColor = neon; ctx.shadowBlur = 8;
+    for (var i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(0, 0, 0.875, i * TAU / 4 + 0.1, (i + 1) * TAU / 4 - 0.1); ctx.stroke(); }
+    ctx.restore();
+    ctx.save();
+    ctx.rotate(rot || 0);
+    ctx.save();
+    circle(ctx, 0, 0, 0.8); ctx.clip();
+    paintPattern(ctx, 0.8, team);
+    if (team.pat === 'ring') { ctx.lineWidth = 0.17; ctx.strokeStyle = team.colors[1]; circle(ctx, 0, 0, 0.7); ctx.stroke(); }
+    g = ctx.createRadialGradient(-0.25, -0.35, 0.05, 0, 0, 0.82);
+    g.addColorStop(0, 'rgba(255,255,255,0.18)'); g.addColorStop(0.45, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,0.26)');
+    ctx.fillStyle = g; ctx.fillRect(-1, -1, 2, 2);
+    // reflexo de vidro na metade de cima
+    g = ctx.createLinearGradient(0, -0.79, 0, -0.1);
+    g.addColorStop(0, 'rgba(255,255,255,0.42)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, -0.52, 0.6, 0.34, 0, 0, TAU); ctx.fill();
+    ctx.restore();
+    // sigla e número (fonte desenhada grande e reduzida: alguns navegadores não aceitam letra menor que 1 px)
+    ctx.scale(0.01, 0.01);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    var txt = team.txt; ctx.strokeStyle = lum(txt) > 0.5 ? 'rgba(0,0,0,0.7)' : 'rgba(255,255,255,0.75)'; ctx.fillStyle = txt;
+    ctx.font = '900 53px "Arial Black", Arial, sans-serif'; ctx.lineWidth = 12;
+    ctx.strokeText(team.short, 0, num ? -9 : 0, 140); ctx.fillText(team.short, 0, num ? -9 : 0, 140);
+    if (num) { ctx.font = '800 38px Arial, sans-serif'; ctx.lineWidth = 9; ctx.strokeText(String(num), 0, 44); ctx.fillText(String(num), 0, 44); }
+    ctx.restore();
+  }
+
+  // rastro de luz da bola quando ela vai rápido
+  var trail = [];
+  function drawTrail(ctx, ball) {
+    var now = performance.now(), l = trail[trail.length - 1], z = ball.z || 0, x = ball.x - z * 0.15, y = ball.y - z * 0.2;
+    if (l && Math.hypot(l.x - x, l.y - y) > 140) trail = [];
+    if (Math.hypot(ball.vx, ball.vy) > 220) trail.push({ x: x, y: y, t: now });
+    while (trail.length && now - trail[0].t > 260) trail.shift();
+    ctx.save(); ctx.lineCap = 'butt';
+    for (var i = 1; i < trail.length; i++) {
+      var k = 1 - (now - trail[i].t) / 260;
+      ctx.strokeStyle = 'rgba(90,245,255,' + (0.55 * k).toFixed(3) + ')'; ctx.lineWidth = 3 + 11 * k;
+      line(ctx, trail[i - 1].x, trail[i - 1].y, trail[i].x, trail[i].y);
     }
     ctx.restore();
-    // aro
-    ctx.lineWidth = Math.max(1, r * 0.06); ctx.strokeStyle = 'rgba(0,0,0,0.45)';
-    circle(ctx, x, y, r); ctx.stroke();
-    if (opts.glow) {
-      ctx.lineWidth = r * 0.14; ctx.strokeStyle = opts.glow;
-      circle(ctx, x, y, r + r * 0.22); ctx.stroke();
-    }
   }
 
   function drawKeeper(ctx, k, team, opts) {
@@ -259,7 +302,8 @@ FB.R = (function () {
     var g = ctx.createLinearGradient(x, y, x + w, y + h);
     g.addColorStop(0, shade(team.gk, 0.25)); g.addColorStop(1, shade(team.gk, -0.12));
     ctx.fillStyle = g; roundRect(ctx, x, y, w, h, 3); ctx.fill();
-    ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.stroke();
+    ctx.lineWidth = 1.8; ctx.strokeStyle = neonOf(team); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.fillRect(x + 2, y + 5, w * 0.28, h - 10);
     // pontas com a cor do time
     ctx.fillStyle = team.colors[0];
     ctx.fillRect(x + 1, y + 1, w - 2, 4);
@@ -300,7 +344,7 @@ FB.R = (function () {
     (teams[0].name + teams[1].name).split('').forEach(function (ch) { seed = (seed * 31 + ch.charCodeAt(0)) % 2147483646; });
     var r = rng(seed + 11);
     // fundo do estádio
-    ctx.fillStyle = '#132016';
+    ctx.fillStyle = '#081220';
     ctx.fillRect(ox0 - D - 400, oy0 - D - 400, (ox1 - ox0) + 2 * D + 800, (oy1 - oy0) + 2 * D + 800);
     var pHome = home === 0 || home === 1 ? 0.78 : 0.5;
     function fanColor(sideTeam) {
@@ -454,6 +498,6 @@ FB.R = (function () {
 
   return {
     shade: shade, lum: lum, drawField: drawField, drawCrowd: drawCrowd,drawButton: drawButton, drawKeeper: drawKeeper,
-    drawBall: drawBall, drawBars: drawBars, drawAim: drawAim, roundRect: roundRect
+    drawBall: drawBall, drawBars: drawBars, drawTrail: drawTrail, drawAim: drawAim, roundRect: roundRect
   };
 })();

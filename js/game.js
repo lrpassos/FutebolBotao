@@ -1325,6 +1325,7 @@ FB.Game = (function () {
       if (G.aiAim && G.aiAim.body === b) g = 'rgba(255,255,255,0.8)';
       R.drawButton(ctx, b.x, b.y, b.r, G.teams[b.team], b.num, rot, { glow: g });
     }
+    R.drawTrail(ctx, w.ball);
     // bola rasteira passa por baixo do travessão; bola alta aparece por cima
     if (w.ball.z < F.BAR_Z) { R.drawBall(ctx, w.ball); R.drawBars(ctx); }
     else { R.drawBars(ctx); R.drawBall(ctx, w.ball); }
