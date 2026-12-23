@@ -261,9 +261,9 @@ window.FB = window.FB || {};
     }
   }
   // Faixa vermelha da puxada (>= 80%): toque 20% mais forte
-  // Vermelho extremo: puxar além do máximo (até 125%); a partir de 115% o toque sai 70% mais forte
+  // Vermelho extremo: puxar além do máximo (até 125%); a partir de 115% o toque sai 50% mais forte
   F.RED = 0.8; F.BOOST = 1.2;
-  F.EXT_PULL = 1.25; F.EXT_AT = 1.15; F.BOOST_X = 1.7;
+  F.EXT_PULL = 1.25; F.EXT_AT = 1.15; F.BOOST_X = 1.5;
   FB.boostVel = function (vx, vy, extreme) {
     var k = extreme ? F.BOOST_X : (Math.hypot(vx, vy) / F.MAXV >= F.RED - 1e-6 ? F.BOOST : 1);
     return { vx: vx * k, vy: vy * k };
