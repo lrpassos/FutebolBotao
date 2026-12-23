@@ -1486,6 +1486,7 @@ FB.Game = (function () {
     try { G.peteleco = localStorage.getItem('fb-peteleco') === '1'; } catch (e) { }
     $('btnOrient').addEventListener('click', cycleOrient);
     $('btnOrient2').addEventListener('click', cycleOrient);
+    $('btnTema').addEventListener('click', function () { S.click(); FB.Tema.trocar(); });
     document.addEventListener('keydown', function (e) { if ((e.key === 'v' || e.key === 'V') && G.running) cycleOrient(); });
     syncOrient();
     $('btnFull').addEventListener('click', toggleFullscreen);
@@ -1500,6 +1501,8 @@ FB.Game = (function () {
     requestAnimationFrame(frame);
   }
 
+  // troca de tema: redesenha campo, placar e comandos
+  G.redraw = function () { resize(); if (G.running && G.teams[0]) { fillScoreboard(); updateHUD(); } };
   G.init = init; G.start = start; G.maybeAI = maybeAI; G.updateHUD = updateHUD;
   return G;
 })();

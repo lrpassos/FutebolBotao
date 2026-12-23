@@ -70,3 +70,8 @@ body #btnPrep.mid { border-radius: 6px 18px 6px 18px; border-color: #ffe3c2; }
 #btnPause { font-family: system-ui, "Segoe UI", sans-serif; letter-spacing: 1px; }
 .sb-score small { font-family: system-ui, "Segoe UI", sans-serif; letter-spacing: 0; }
 body.phone .sb-score small { bottom: -19px; font-size: 10px; line-height: 13px; }
+/* versão no rodapé (toque para ver as novidades) */
+.ver { background: none; text-align: center; font-size: 13px; padding: 0; margin: 4px auto 0; max-width: 640px; }
+.ver summary { display: inline-block; list-style: none; padding: 10px 14px; font-family: var(--tech); color: #9fdcf0; text-decoration: underline; text-underline-offset: 3px; }
+.ver summary::-webkit-details-marker { display: none; }
+.ver ul { text-align: left; margin: 4px 0 0; padding: 12px 14px 12px 30px; display: grid; gap: 8px; line-height: 1.4; background: rgba(5,16,32,.66); border: 1px solid var(--edge); border-radius: 6px 18px 6px 18px; }

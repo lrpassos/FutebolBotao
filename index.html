@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Futebol de Botão</title>
-  <meta name="claude:search" content="Jogo de futebol de botão 11 contra 11 no navegador, num campo verde com moldura escura iluminada e visual futurista em azul e neon. Você puxa e solta os botões como estilingue, com a regra dos 3 toques, o Prepare-se antes do chute e o goleiro posicionado à mão. Tem modo contra a IA em quatro níveis e modo para 2 jogadores, com times do Brasil e da Europa. Também chamado de futebol de mesa ou jogo de botão, no estilo dos jogos de futebol com discos.">
+  <meta name="claude:search" content="Jogo de futebol de botão 11 contra 11 no navegador, num campo verde em dois temas à escolha: futurista, em azul e neon, ou clássico, com feltro e moldura de madeira. Você puxa e solta os botões como estilingue, com a regra dos 3 toques, o Prepare-se antes do chute e o goleiro posicionado à mão. Tem modo contra a IA em quatro níveis e modo para 2 jogadores, com times do Brasil e da Europa. Também chamado de futebol de mesa ou jogo de botão, no estilo dos jogos de futebol com discos.">
   <meta name="description" content="Futebol de botão 11 contra 11: estilingue, regra dos 3 toques e Prepare-se.">
 
   <meta name="theme-color" content="#06101f">
@@ -12,7 +12,8 @@
   <link rel="icon" type="image/svg+xml" href="logo.svg">
   <link rel="apple-touch-icon" href="logo.png">
   <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/futuro.css">
+  <link rel="stylesheet" href="css/futuro.css" id="cssFuturo">
+  <script>try { if (localStorage.getItem('fb-tema') === 'classico') document.getElementById('cssFuturo').disabled = true; } catch (e) { }</script>
 </head>
 <body>
   <canvas id="game"></canvas>
@@ -116,6 +117,9 @@
       </section>
 
       <section class="opts">
+        <div class="row"><label>Tema</label>
+          <div class="seg" id="optTema"><button data-v="futuro">Futurista</button><button data-v="classico">Clássico</button></div>
+        </div>
         <div class="row"><label>Modo</label>
           <div class="seg" id="optMode"><button data-v="1p">1 Jogador (contra a IA)</button><button data-v="2p">2 Jogadores (mesmo aparelho)</button></div>
         </div>
@@ -141,6 +145,7 @@
 
       <div class="play-row"><button id="btnPlay" class="big">Jogar ▶</button></div>
       <p class="foot">Times com cores e iniciais apenas para diversão; sem escudos oficiais.</p>
+      <details class="ver"><summary id="verNum"></summary><ul id="verList"></ul></details>
     </div>
   </div>
 
@@ -191,6 +196,7 @@
       <h2>Pausa</h2>
       <button id="btnResume" class="big">Continuar</button>
       <button id="btnSound" class="ghost wide">🔊 Som</button>
+      <button id="btnTema" class="ghost wide"></button>
       <button id="btnOrient2" class="ghost wide">Campo: automático</button>
       <button id="btnQuit" class="ghost wide">Voltar ao menu</button>
     </div>
@@ -213,10 +219,13 @@
   <script src="js/physics.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/render.js"></script>
+  <script src="js/render-classico.js"></script>
+  <script src="js/tema.js"></script>
   <script src="js/ai.js"></script>
   <script src="js/game.js"></script>
   <script src="js/comp.js"></script>
   <script src="js/menu.js"></script>
+  <script src="js/versao.js"></script>
   <script src="js/main.js"></script>
   <!-- contador de acessos (Vercel Web Analytics): só roda no site, não no arquivo aberto no computador -->
   <script>

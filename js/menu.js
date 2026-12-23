@@ -92,6 +92,7 @@ FB.Menu = (function () {
   }
 
   function render() {
+    seg('optTema', FB.Tema.get(), function (v) { FB.Tema.escolher(v); });
     seg('optMode', cfg.mode, function (v) { cfg.mode = v; });
     seg('optDiff', cfg.diff, function (v) { cfg.diff = v; });
     seg('optGoals', cfg.goals, function (v) { cfg.goals = Number(v); });
