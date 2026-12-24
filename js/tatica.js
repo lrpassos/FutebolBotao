@@ -79,5 +79,12 @@ FB.Tatica = (function () {
     desenhar();
   }
 
-  return { PERS: PERS, nomes: nomes, pontos: pontos, abrir: abrir };
+  // tática que veio de outro aparelho
+  function receber(a) {
+    if (!Array.isArray(a)) return;
+    [0, 1].forEach(function (i) { if (valida(a[i])) pers[i] = a[i]; });
+    try { localStorage.setItem(KEY, JSON.stringify(pers)); } catch (e) { }
+  }
+
+  return { receber: receber, PERS: PERS, nomes: nomes, pontos: pontos, abrir: abrir };
 })();

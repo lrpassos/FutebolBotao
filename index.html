@@ -9,6 +9,9 @@
 
   <meta name="theme-color" content="#06101f">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Botão">
+  <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/svg+xml" href="logo.svg">
   <link rel="apple-touch-icon" href="logo.png">
   <link rel="stylesheet" href="css/style.css">
@@ -109,6 +112,7 @@
       </header>
 
       <section id="tecBar"></section>
+      <section id="instalar" class="hidden"><button id="btnInstalar" class="ghost">📲 Instalar o jogo<small>Tela cheia e funciona sem internet</small></button><button id="btnInstalarNao" class="ghost" aria-label="Não mostrar mais">✕</button></section>
 
       <section class="modes">
         <button class="mode on">Amistoso<small>Partida avulsa</small></button>
@@ -193,6 +197,8 @@
         <li><b>Brasileirão 2027:</b> pontos corridos com os 20 clubes da Série A, jogos de 2 minutos corridos e progresso salvo neste aparelho. <b>Copa do Brasil 2027:</b> da 5ª fase à final, ida e volta até a semifinal, final em jogo único, pênaltis se empatar no placar somado.</li>
         <li><b>Libertadores:</b> joga quem termina entre os 3 primeiros do Brasileirão ou chega à final da Copa do Brasil. 8 grupos de 4 em ida e volta, os 2 melhores avançam; oitavas, quartas e semifinal em ida e volta (empate = pênaltis) e final única com prorrogação.</li>
         <li><b>Tática:</b> na pausa, toque em <b>📋 Mudar tática</b> para trocar a formação ou montar a Personalizada, arrastando os jogadores. Se a bola estiver em jogo, a mudança entra na próxima saída, lateral, escanteio ou tiro de meta.</li>
+        <li><b>Instalar:</b> no Android, abra o site no Chrome e escolha <b>Instalar app</b> no menu ⋮. No iPhone, abra no Safari, toque em <b>Compartilhar</b> e em <b>Adicionar à Tela de Início</b>. Depois o jogo abre até sem internet.</li>
+        <li><b>Trocar de aparelho:</b> em <b>Meu técnico</b>, toque em <b>Levar para outro aparelho</b> e copie o código. No outro aparelho, abra o cadastro do técnico, toque em <b>Trazer de outro aparelho</b> e cole.</li>
         <li><b>Técnico e troféus:</b> cadastre o seu técnico no menu. Cada título contra o computador vira uma taça: bronze no Fácil, prata no Médio, ouro no Difícil e diamante no Muito difícil. Vale a dificuldade mais fácil usada no torneio.</li>
         <li><b>Mundial de Clubes:</b> joga quem ganha a Libertadores. 8 grupos de 4 em turno único, os 2 melhores avançam; mata-mata em jogo único com prorrogação e pênaltis.</li>
       </ul>
@@ -242,6 +248,7 @@
   <script src="js/comp.js"></script>
   <script src="js/menu.js"></script>
   <script src="js/versao.js"></script>
+  <script src="js/app.js"></script>
   <script src="js/main.js"></script>
   <!-- contador de acessos (Vercel Web Analytics): só roda no site, não no arquivo aberto no computador -->
   <script>

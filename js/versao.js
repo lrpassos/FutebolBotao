@@ -1,6 +1,7 @@
 /* Versão do jogo. A cada atualização: acrescentar uma linha no COMEÇO da lista (o rodapé mostra a primeira). */
 window.FB = window.FB || {};
 FB.VERSOES = [
+  ['1.23', '24/12/2026', 'Dá para instalar no celular (Android e iPhone) e jogar sem internet. Técnico, troféus e torneios podem ser levados para outro aparelho.'],
   ['1.22', '23/12/2026', 'Cadastro do técnico com desenho, sala de troféus, estatísticas por time, tática na pausa com formação personalizada e bateria da torcida.'],
   ['1.21', '22/12/2026', 'Dois temas para escolher, futurista ou clássico, no menu e na pausa.'],
   ['1.20', '22/12/2026', 'Número da versão no rodapé, com a lista de novidades, e contador de acessos.'],

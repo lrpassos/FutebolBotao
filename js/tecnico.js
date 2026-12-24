@@ -38,6 +38,7 @@ FB.Tec = (function () {
     db.ativo = id;
     db.perfis[id].nome = nome; db.perfis[id].avatar = avatar;
     if (!salvar()) { db = JSON.parse(antes); return false; }
+    if (FB.App) FB.App.guardarDados();
     if (novo) TORNEIOS.forEach(function (k) {
       try {
         var v = localStorage.getItem(k);
@@ -45,6 +46,100 @@ FB.Tec = (function () {
       } catch (e) { }
     });
     return true;
+  }
+
+  /* ---------- levar o técnico para outro aparelho (código de texto) ---------- */
+  var MARCA = 'BOTAO1:', EXTRAS = TORNEIOS;
+  function exportar(id) {
+    var torneios = {};
+    EXTRAS.forEach(function (k) { try { var v = localStorage.getItem(k + ':' + id); if (v) torneios[k] = JSON.parse(v); } catch (e) { } });
+    var tatica = null; try { tatica = JSON.parse(localStorage.getItem('fb-tatica') || 'null'); } catch (e) { }
+    var b = new TextEncoder().encode(JSON.stringify({ perfil: db.perfis[id], torneios: torneios, tatica: tatica })), s = '';
+    for (var i = 0; i < b.length; i += 4096) s += String.fromCharCode.apply(null, b.subarray(i, i + 4096));
+    return MARCA + btoa(s) + '.';   // o ponto final mostra se o código veio inteiro
+  }
+  // devolve {perfil, torneios, tatica} conferido, ou null se o código não serve
+  function lerCodigo(txt) {
+    try {
+      var m = /BOTAO1:([A-Za-z0-9+\/=]+)\./.exec(txt.replace(/\s+/g, '')); if (!m) return null;
+      var bin = atob(m[1]), b = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
+      var o = JSON.parse(new TextDecoder().decode(b)), p = o.perfil, TIME = /^(brasil|outros|europa|america|mundo):\d{1,2}$/;
+      // o código pode vir de outra pessoa: nada que vire HTML passa, a não ser o nome (que é tratado ao mostrar)
+      var limpo = function (v) {
+        if (typeof v === 'string') return !/[<>"&]/.test(v);
+        if (v && typeof v === 'object') return Object.keys(v).every(function (k) { return limpo(k) && limpo(v[k]); });
+        return true;
+      };
+      if (!p || typeof p.nome !== 'string' || !p.nome.trim() || !Array.isArray(p.trofeus) || !p.times || typeof p.times !== 'object') return null;
+      if (!limpo(p.trofeus) || !limpo(p.times) || !limpo(o.torneios) || !limpo(o.tatica)) return null;
+      if (!p.trofeus.every(function (t) { return t && COMPS.some(function (c) { return c[0] === t.comp; }) && DIFFS.some(function (d) { return d[0] === t.diff; }) && TIME.test(t.time) && typeof t.nome === 'string' && typeof t.data === 'string'; })) return null;
+      var CAMPOS = Object.keys(zero()).filter(function (k) { return k !== 'goleada'; });
+      if (!Object.keys(p.times).every(function (k) {
+        var t = p.times[k];
+        return TIME.test(k) && t && Object.keys(t).every(function (d) { return t[d] && CAMPOS.every(function (c) { return typeof t[d][c] === 'number'; }); });
+      })) return null;
+      return { perfil: { nome: p.nome.trim().slice(0, 18), avatar: AV[p.avatar] ? p.avatar : 'bone', trofeus: p.trofeus, times: p.times }, torneios: o.torneios || {}, tatica: o.tatica };
+    } catch (e) { return null; }
+  }
+  // técnico com o mesmo nome é substituído; senão entra como mais um
+  function importar(o) {
+    var antes = JSON.stringify(db), id = achar(o.perfil.nome) || 't' + Date.now(), velho = {};
+    db.perfis[id] = o.perfil; db.ativo = id;
+    try {
+      EXTRAS.forEach(function (k) {
+        velho[k] = localStorage.getItem(k + ':' + id);
+        if (o.torneios[k]) localStorage.setItem(k + ':' + id, JSON.stringify(o.torneios[k])); else localStorage.removeItem(k + ':' + id);
+      });
+      localStorage.setItem(KEY, JSON.stringify(db));
+    } catch (e) {   // não coube: volta tudo como estava
+      db = JSON.parse(antes);
+      EXTRAS.forEach(function (k) { try { if (velho[k]) localStorage.setItem(k + ':' + id, velho[k]); else localStorage.removeItem(k + ':' + id); } catch (x) { } });
+      return false;
+    }
+    if (o.tatica) FB.Tatica.receber(o.tatica);
+    if (FB.App) FB.App.guardarDados();
+    return true;
+  }
+  function caixa(html) {
+    var d = document.createElement('div'); d.className = 'modal'; d.id = 'levar';
+    d.innerHTML = '<div class="card">' + html + '<button class="ghost wide" type="button" id="lvFechar">Fechar</button></div>';
+    document.body.appendChild(d);
+    d.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Escape') d.remove(); });
+    $('lvFechar').onclick = function () { d.remove(); };
+    return d;
+  }
+  function telaLevar(id) {
+    caixa('<h2>Levar para outro aparelho</h2><p class="cd-txt">Copie o código e mande para você mesmo (WhatsApp, e-mail ou bloco de notas). No outro aparelho, abra o cadastro do técnico e toque em <b>Trazer de outro aparelho</b>.</p>' +
+      '<textarea id="lvCod" readonly rows="4" aria-label="Código do técnico"></textarea><button class="big" type="button" id="lvCopiar">Copiar código</button><p class="cd-nota" id="lvMsg" role="status">Leva técnico, troféus, estatísticas, torneios e a tática personalizada. É uma cópia: o que você jogar depois não passa sozinho.</p>');
+    var c = $('lvCod'); c.value = exportar(id);
+    $('lvCopiar').onclick = function () {
+      var certo = function () { $('lvMsg').textContent = 'Código copiado! Agora cole no outro aparelho.'; };
+      var manual = function () {
+        c.focus(); c.select(); c.setSelectionRange(0, c.value.length);
+        var foi = false; try { foi = document.execCommand('copy'); } catch (e) { }
+        if (foi) certo(); else $('lvMsg').textContent = 'O navegador não deixou copiar sozinho. O código está selecionado: segure nele e toque em Copiar.';
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(c.value).then(certo, manual); else manual();
+    };
+  }
+  function telaTrazer() {
+    var d = caixa('<h2>Trazer de outro aparelho</h2><p class="cd-txt">Cole aqui o código copiado em <b>Levar para outro aparelho</b>.</p>' +
+      '<textarea id="lvCod" rows="4" autocomplete="off" aria-label="Código do técnico"></textarea><p class="cd-erro" id="lvErro" role="alert"></p><button class="big" type="button" id="lvOk">Trazer técnico</button>');
+    var c = $('lvCod'), confirmado = '';
+    c.oninput = function () { confirmado = ''; $('lvOk').textContent = 'Trazer técnico'; $('lvErro').textContent = ''; };
+    $('lvOk').onclick = function () {
+      var o = lerCodigo(c.value);
+      if (!o) { $('lvErro').textContent = 'Este código não serve ou veio cortado. Copie de novo, inteiro, do começo (BOTAO1) até o ponto final.'; return; }
+      var ja = achar(o.perfil.nome);
+      if (ja && confirmado !== c.value) {
+        confirmado = c.value; $('lvOk').textContent = 'Substituir';
+        $('lvErro').textContent = 'Já existe ' + db.perfis[ja].nome + ' neste aparelho, com ' + db.perfis[ja].trofeus.length + ' troféu(s). O código tem ' + o.perfil.trofeus.length + '. Toque em Substituir para trocar pelo que veio no código.';
+        return;
+      }
+      if (!importar(o)) { $('lvErro').textContent = 'Este navegador não deixou salvar. Nada foi alterado.'; return; }
+      d.remove(); FB.Menu.show();
+    };
+    c.focus();
   }
 
   /* ---------- estatísticas e troféus ---------- */
@@ -137,6 +232,8 @@ FB.Tec = (function () {
         return '<button type="button" class="ghost" data-tec="' + k + '"><span class="tec-av">' + avatar(db.perfis[k].avatar, tm) + '</span>' + esc(db.perfis[k].nome) + '</button>';
       }).join('') + '</div>' : '') +
       (p ? '<button class="ghost wide" type="button" id="cdNovo">Criar outro técnico</button>' : '') +
+      (p ? '<button class="ghost wide" type="button" id="cdLevar">📤 Levar para outro aparelho</button>' : '') +
+      '<button class="ghost wide" type="button" id="cdTrazer">📥 Trazer de outro aparelho</button>' +
       '<button class="ghost wide" type="button" id="cdFechar">Cancelar</button>' +
       '<p class="cd-nota">Fica salvo neste aparelho. Se você limpar os dados do navegador, o técnico e os troféus são apagados.</p></form>';
     document.body.appendChild(d);
@@ -158,6 +255,8 @@ FB.Tec = (function () {
     };
     Array.prototype.forEach.call(d.querySelectorAll('[data-tec]'), function (b) { b.onclick = function () { db.ativo = b.dataset.tec; salvar(); d.remove(); barra(); }; });
     if (p) $('cdNovo').onclick = function () { d.remove(); cadastro(''); };
+    if (p) $('cdLevar').onclick = function () { d.remove(); telaLevar(id); };
+    $('cdTrazer').onclick = function () { d.remove(); telaTrazer(); };
     $('cdFechar').onclick = function () { d.remove(); };
     if (!p) nm.focus();
   }

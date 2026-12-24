@@ -397,3 +397,13 @@ body.side-hud #hint { margin-bottom: auto; }
 .tt-pino::after { content: ""; position: absolute; inset: -9px; }
 .tt-pino.pego { cursor: grabbing; transform: scale(1.2); z-index: 2; }
 @media (max-width: 640px) { .estante { grid-template-columns: 1fr; } }
+
+/* ---------- App instalável e troca de aparelho ---------- */
+#instalar { display: flex; gap: 8px; margin-bottom: 12px; }
+#btnInstalar { flex: 1; text-align: left; }
+#btnInstalar small { display: block; font-weight: 500; opacity: .8; margin-top: 2px; }
+#btnInstalarNao { min-width: 48px; }
+#levar textarea { font: 13px/1.4 Consolas, monospace; width: 100%; padding: 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,.4); background: rgba(0,0,0,.35); color: #fff; resize: none; user-select: text; -webkit-user-select: text; word-break: break-all; }
+#levar textarea:not([readonly]) { font-size: 16px; }
+.cd-txt { margin: 0; font-size: 15px; line-height: 1.45; }
+#passos ol { margin: 0; padding-left: 22px; display: grid; gap: 10px; line-height: 1.45; }
