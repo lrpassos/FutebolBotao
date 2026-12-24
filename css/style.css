@@ -337,3 +337,63 @@ body.side-hud #hint { margin-bottom: auto; }
 .ver summary { display: inline-block; list-style: none; padding: 10px 14px; text-decoration: underline; text-underline-offset: 3px; }
 .ver summary::-webkit-details-marker { display: none; }
 .ver ul { text-align: left; margin: 4px 0 0; padding: 12px 14px 12px 30px; display: grid; gap: 8px; line-height: 1.4; background: rgba(0,0,0,.3); border-radius: 14px; }
+
+/* ---------- Técnico, sala de troféus e tática (vale nos dois temas) ---------- */
+.tec-av { display: inline-block; width: 52px; height: 52px; border-radius: 50%; overflow: hidden; border: 2px solid #fff; background: #bfe3ef; flex: 0 0 auto; padding: 0; }
+.tec-av svg { display: block; width: 100%; height: 100%; }
+.tec-av.grande { width: 84px; height: 84px; }
+#tecBar { display: flex; align-items: center; gap: 10px 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.tec-id { flex: 1 1 150px; min-width: 0; display: flex; flex-direction: column; }
+.tec-id small { opacity: .8; }
+.tec-id b { font-size: 20px; overflow-wrap: anywhere; }
+#sbTec { width: 40px; height: 40px; }
+@media (max-width: 760px) { #sbTec { width: 32px; height: 32px; } }
+@media (orientation: portrait) { body.phone #sbTec { display: none; } }   /* sem espaço: no celular em pé o técnico aparece no gol e no fim */
+.tec-av.gol { width: 96px; height: 96px; margin: 12px auto 0; display: block; }
+#overTec { display: flex; align-items: center; justify-content: center; gap: 12px; }
+#overTec b, #overTec div span { display: block; }
+#overTec.festa .tec-av { animation: pulo .5s ease-in-out 6 alternate; }
+@keyframes pulo { to { transform: translateY(-9px); } }
+.taca-fim svg { width: 62px; height: 74px; display: block; }
+.campo { display: grid; gap: 5px; font-weight: 700; font-size: 14px; }
+.campo input { font: inherit; font-size: 16px; padding: 11px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.4); background: rgba(0,0,0,.35); color: #fff; width: 100%; user-select: text; -webkit-user-select: text; }
+.campo input:focus-visible { outline: 3px solid #ffe14d; outline-offset: 1px; }
+.campo input[readonly] { opacity: .7; }
+.av-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.av-grid .tec-av { width: 100%; height: auto; aspect-ratio: 1; border: 3px solid transparent; }
+.av-grid .tec-av.on { border-color: #ffe14d; box-shadow: 0 0 0 3px rgba(255,225,77,.4); }
+@media (max-width: 480px) { .av-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.tec-lista { display: flex; flex-wrap: wrap; gap: 8px; }
+.tec-lista .ghost { display: flex; align-items: center; gap: 8px; padding: 5px 12px 5px 6px; }
+.tec-lista .tec-av { width: 36px; height: 36px; }
+.cd-erro { margin: 0; color: #ffb3a8; font-weight: 700; font-size: 14px; }
+.cd-erro:empty { display: none; }
+.cd-nota { margin: 0; font-size: 13px; opacity: .8; text-align: center; line-height: 1.4; }
+#sala h2 { margin: 22px 0 10px; font-size: 22px; }
+.estante { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+.prat { min-width: 0; border-bottom: 10px solid #7a4b26; border-radius: 0 0 4px 4px; }
+.prat h3 { margin: 0 0 6px; font-size: 17px; }
+.prat h3 small { font-weight: 500; font-size: 13px; opacity: .75; }
+.tacas { display: flex; gap: 8px; overflow-x: auto; align-items: flex-end; padding-bottom: 8px; }
+.taca { flex: 0 0 150px; display: grid; justify-items: center; gap: 4px; text-align: center; font-size: 14px; }
+.taca svg { width: 88px; height: 106px; }
+.taca b { display: flex; align-items: center; justify-content: center; }
+.taca small { opacity: .8; font-size: 12px; line-height: 1.35; }
+.nv { white-space: nowrap; font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 8px; color: #1b1b22; background: #ffd84a; }
+.nv-facil { background: #e09a5c; } .nv-medio { background: #d5dce6; } .nv-super { background: #9be9ff; }
+.nums { display: flex; flex-wrap: wrap; gap: 10px 26px; margin-bottom: 12px; }
+.num b { display: block; font-size: 26px; font-variant-numeric: tabular-nums; }
+.num small { opacity: .8; }
+.recs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px 20px; margin-top: 14px; }
+.rec { display: grid; gap: 3px; font-size: 14px; }
+.rec b { display: flex; align-items: center; font-size: 15px; }
+#tatica .card, #cadastro .card { grid-auto-rows: max-content; }
+#ttCampo { position: relative; width: min(100%, 400px, 62vh); margin: 0 auto; aspect-ratio: 640 / 500; border: 2px solid #fff; background: repeating-linear-gradient(0deg, #2b8a3e 0 12.5%, #257a36 12.5% 25%); touch-action: none; overflow: hidden; }
+.tt-gol, .tt-area, .tt-meio { position: absolute; border: 2px solid rgba(255,255,255,.75); left: 50%; transform: translateX(-50%); pointer-events: none; }
+.tt-area { width: 64%; height: 32%; bottom: -2px; }
+.tt-gol { width: 42%; height: 11%; bottom: -2px; }
+.tt-meio { width: 28%; aspect-ratio: 1; border-radius: 50%; top: 0; transform: translate(-50%, -50%); }
+.tt-pino { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; border: 3px solid #fff; display: grid; place-items: center; font-weight: 900; font-size: 13px; cursor: grab; touch-action: none; box-shadow: 0 2px 5px rgba(0,0,0,.5); }
+.tt-pino::after { content: ""; position: absolute; inset: -9px; }
+.tt-pino.pego { cursor: grabbing; transform: scale(1.2); z-index: 2; }
+@media (max-width: 640px) { .estante { grid-template-columns: 1fr; } }

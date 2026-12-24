@@ -18,6 +18,9 @@ Dê dois cliques em `index.html`.
 - `js/physics.js`: física 2D (botões, bola, goleiros, tabelas, traves)
 - `js/render.js`: desenho do campo, botões, goleiro, bola e mira
 - `js/audio.js`: sons sintetizados (Web Audio API)
+- `js/bateria.js`: bateria da torcida (surdo, caixa ou completa)
+- `js/tatica.js`: prancheta de formações e tática personalizada
+- `js/tecnico.js`: cadastro do técnico, avatares, troféus e estatísticas (salvos no aparelho)
 - `js/ai.js`: IA (simula jogadas e escolhe a melhor; 4 níveis)
 - `js/game.js`: regras, turnos, Prepare-se, controles e laço do jogo
 - `js/menu.js`: menu inicial

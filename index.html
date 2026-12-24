@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Futebol de Botão</title>
-  <meta name="claude:search" content="Jogo de futebol de botão 11 contra 11 no navegador, num campo verde em dois temas à escolha: futurista, em azul e neon, ou clássico, com feltro e moldura de madeira. Você puxa e solta os botões como estilingue, com a regra dos 3 toques, o Prepare-se antes do chute e o goleiro posicionado à mão. Tem modo contra a IA em quatro níveis e modo para 2 jogadores, com times do Brasil e da Europa. Também chamado de futebol de mesa ou jogo de botão, no estilo dos jogos de futebol com discos.">
+  <meta name="claude:search" content="Jogo de futebol de botão 11 contra 11 no navegador, num campo verde em dois temas à escolha: futurista, em azul e neon, ou clássico, com feltro e moldura de madeira. Você puxa e solta os botões como estilingue, com a regra dos 3 toques, o Prepare-se antes do chute e o goleiro posicionado à mão. Tem modo contra a IA em quatro níveis e modo para 2 jogadores, com times do Brasil e da Europa, prancheta de tática, técnico com desenho e sala de troféus. Também chamado de futebol de mesa ou jogo de botão, no estilo dos jogos de futebol com discos.">
   <meta name="description" content="Futebol de botão 11 contra 11: estilingue, regra dos 3 toques e Prepare-se.">
 
   <meta name="theme-color" content="#06101f">
@@ -23,7 +23,7 @@
     <div class="hud-top">
       <button id="btnPause" class="icon-btn" aria-label="Pausar">❚❚</button>
       <div class="scoreboard">
-        <div class="sb-team" id="sb0"><canvas class="sb-chip"></canvas><div><span class="sb-name"></span><span class="sb-full"></span></div></div>
+        <div class="sb-team" id="sb0"><span id="sbTec" class="tec-av hidden"></span><canvas class="sb-chip"></canvas><div><span class="sb-name"></span><span class="sb-full"></span></div></div>
         <div class="sb-score"><span id="sc0">0</span><span class="sb-x">×</span><span id="sc1">0</span><small id="goalTarget"></small></div>
         <div id="clock" class="clock"></div>
         <div class="sb-team right" id="sb1"><div><span class="sb-name"></span><span class="sb-full"></span></div><canvas class="sb-chip"></canvas></div>
@@ -108,6 +108,8 @@
         <button id="btnHelp" class="ghost">Como jogar</button>
       </header>
 
+      <section id="tecBar"></section>
+
       <section class="modes">
         <button class="mode on">Amistoso<small>Partida avulsa</small></button>
         <button class="mode" id="btnLiga">Brasileirão 2027<small>Pontos corridos · progresso salvo</small></button>
@@ -119,6 +121,9 @@
       <section class="opts">
         <div class="row"><label>Tema</label>
           <div class="seg" id="optTema"><button data-v="futuro">Futurista</button><button data-v="classico">Clássico</button></div>
+        </div>
+        <div class="row"><label>Bateria da torcida</label>
+          <div class="seg" id="optBat"><button data-v="total">Completa</button><button data-v="surdo">Só surdo</button><button data-v="caixa">Só caixa</button><button data-v="off">Desligada</button></div>
         </div>
         <div class="row"><label>Modo</label>
           <div class="seg" id="optMode"><button data-v="1p">1 Jogador (contra a IA)</button><button data-v="2p">2 Jogadores (mesmo aparelho)</button></div>
@@ -152,6 +157,9 @@
   <!-- Torneios (Brasileirão / Copa do Brasil) -->
   <div id="comp" class="screen hidden"></div>
 
+  <!-- Sala de troféus -->
+  <div id="sala" class="screen hidden"></div>
+
   <!-- Como jogar -->
   <div id="help" class="modal hidden">
     <div class="card">
@@ -184,6 +192,8 @@
         <li><b>Falta perto do gol:</b> a IA pode cobrar direto para o gol. Quando ela pedir o Prepare-se, posicione o goleiro.</li>
         <li><b>Brasileirão 2027:</b> pontos corridos com os 20 clubes da Série A, jogos de 2 minutos corridos e progresso salvo neste aparelho. <b>Copa do Brasil 2027:</b> da 5ª fase à final, ida e volta até a semifinal, final em jogo único, pênaltis se empatar no placar somado.</li>
         <li><b>Libertadores:</b> joga quem termina entre os 3 primeiros do Brasileirão ou chega à final da Copa do Brasil. 8 grupos de 4 em ida e volta, os 2 melhores avançam; oitavas, quartas e semifinal em ida e volta (empate = pênaltis) e final única com prorrogação.</li>
+        <li><b>Tática:</b> na pausa, toque em <b>📋 Mudar tática</b> para trocar a formação ou montar a Personalizada, arrastando os jogadores. Se a bola estiver em jogo, a mudança entra na próxima saída, lateral, escanteio ou tiro de meta.</li>
+        <li><b>Técnico e troféus:</b> cadastre o seu técnico no menu. Cada título contra o computador vira uma taça: bronze no Fácil, prata no Médio, ouro no Difícil e diamante no Muito difícil. Vale a dificuldade mais fácil usada no torneio.</li>
         <li><b>Mundial de Clubes:</b> joga quem ganha a Libertadores. 8 grupos de 4 em turno único, os 2 melhores avançam; mata-mata em jogo único com prorrogação e pênaltis.</li>
       </ul>
       <button id="btnHelpClose" class="big">Entendi</button>
@@ -195,7 +205,9 @@
     <div class="card small">
       <h2>Pausa</h2>
       <button id="btnResume" class="big">Continuar</button>
+      <button id="btnTatica" class="ghost wide">📋 Mudar tática</button>
       <button id="btnSound" class="ghost wide">🔊 Som</button>
+      <button id="btnBateria" class="ghost wide"></button>
       <button id="btnTema" class="ghost wide"></button>
       <button id="btnOrient2" class="ghost wide">Campo: automático</button>
       <button id="btnQuit" class="ghost wide">Voltar ao menu</button>
@@ -207,6 +219,7 @@
     <div class="card">
       <h2 id="overTitle"></h2>
       <div id="overScore"></div>
+      <div id="overTec" class="hidden"></div>
       <table id="overStats"></table>
       <div class="over-btns">
         <button id="btnRematch" class="big">Revanche</button>
@@ -218,6 +231,9 @@
   <script src="js/teams.js"></script>
   <script src="js/physics.js"></script>
   <script src="js/audio.js"></script>
+  <script src="js/bateria.js"></script>
+  <script src="js/tatica.js"></script>
+  <script src="js/tecnico.js"></script>
   <script src="js/render.js"></script>
   <script src="js/render-classico.js"></script>
   <script src="js/tema.js"></script>

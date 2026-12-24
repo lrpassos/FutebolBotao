@@ -82,10 +82,13 @@ FB.Menu = (function () {
     var fl = document.createElement('div'); fl.className = 'pk-label'; fl.textContent = 'Formação';
     box.appendChild(fl);
     var forms = document.createElement('div'); forms.className = 'seg small wrap';
-    Object.keys(FB.FORMATIONS).forEach(function (f) {
+    FB.Tatica.nomes().forEach(function (f) {
       var b = document.createElement('button'); b.textContent = f;
       b.classList.toggle('on', cfg.forms[p] === f);
-      b.onclick = function () { cfg.forms[p] = f; render(); };
+      b.onclick = function () {
+        if (f !== FB.Tatica.PERS) { cfg.forms[p] = f; render(); return; }
+        FB.Tatica.abrir([{ lado: p, time: team, form: cfg.forms[p] === f ? f : cfg.forms[p] }], function (l, nova) { cfg.forms[l] = nova; render(); });
+      };
       forms.appendChild(b);
     });
     box.appendChild(forms);
@@ -93,6 +96,7 @@ FB.Menu = (function () {
 
   function render() {
     seg('optTema', FB.Tema.get(), function (v) { FB.Tema.escolher(v); });
+    seg('optBat', FB.Bateria.get(), function (v) { FB.Bateria.escolher(v); });
     seg('optMode', cfg.mode, function (v) { cfg.mode = v; });
     seg('optDiff', cfg.diff, function (v) { cfg.diff = v; });
     seg('optGoals', cfg.goals, function (v) { cfg.goals = Number(v); });
@@ -101,6 +105,7 @@ FB.Menu = (function () {
     $('rowDiff').classList.toggle('hidden', cfg.mode !== '1p');
     renderPicker(0); renderPicker(1);
     save();
+    FB.Tec.barra();
   }
 
   function show() {
@@ -124,5 +129,8 @@ FB.Menu = (function () {
     show();
   }
 
-  return { init: init, show: show };
+  // formação trocada na pausa de um amistoso: continua valendo no menu
+  function setForm(p, f) { cfg.forms[p] = f; save(); }
+
+  return { init: init, show: show, setForm: setForm };
 })();

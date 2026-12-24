@@ -3,7 +3,8 @@ window.FB = window.FB || {};
 FB.Comp = (function () {
   var $ = function (id) { return document.getElementById(id); };
   var KEY = { liga: 'fb-liga', copa: 'fb-copa', liberta: 'fb-liberta', mundial: 'fb-mundial', vagas: 'fb-vagas' };
-  var FORMS = function () { return Object.keys(FB.FORMATIONS); };
+  var FORMS = function () { return Object.keys(FB.FORMATIONS); };   // as da IA (sem a Personalizada)
+  function chave(kind) { return KEY[kind] + FB.Tec.sufixo(); }   // cada técnico tem o seu progresso
   var DIFFS = [['facil', 'Fácil'], ['medio', 'Médio'], ['dificil', 'Difícil'], ['super', 'Muito difícil']];
   var CUP_PHASES = ['5ª fase', 'Oitavas de final', 'Quartas de final', 'Semifinal', 'Final'];
   var setup = null;   // escolhas na tela de novo torneio
@@ -11,9 +12,9 @@ FB.Comp = (function () {
   /* ---------- utilidades ---------- */
   function team(key) { var p = key.split(':'); return FB.teamById(p[0], Number(p[1])); }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function load(kind) { try { return JSON.parse(localStorage.getItem(KEY[kind]) || 'null'); } catch (e) { return null; } }
-  function save(kind, data) { try { localStorage.setItem(KEY[kind], JSON.stringify(data)); return true; } catch (e) { return false; } }
-  function clear(kind) { try { localStorage.removeItem(KEY[kind]); } catch (e) { } }
+  function load(kind) { try { return JSON.parse(localStorage.getItem(chave(kind)) || 'null'); } catch (e) { return null; } }
+  function save(kind, data) { try { localStorage.setItem(chave(kind), JSON.stringify(data)); return true; } catch (e) { return false; } }
+  function clear(kind) { try { localStorage.removeItem(chave(kind)); } catch (e) { } }
   function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
   function poisson(l) { var L = Math.exp(-l), k = 0, p = 1; do { k++; p *= Math.random(); } while (p > L); return k - 1; }
   function simScore() { return [poisson(1.35), poisson(1.05)]; }   // mandante, visitante
@@ -53,9 +54,23 @@ FB.Comp = (function () {
   }
   function back() { $('comp').classList.add('hidden'); FB.Menu.show(); }
 
-  function playMatch(cfg) {
+  function playMatch(cfg, kind) {
+    // tática trocada na pausa: vale para o resto do torneio
+    cfg.onForm = function (f) { var M = load(kind); if (M) { M.form = f; save(kind, M); } };
     $('comp').classList.add('hidden');
     FB.Game.start(cfg);
+  }
+
+  // troféu: vale a dificuldade mais fácil usada nas partidas do torneio
+  function anotar(M, cfg) { M.minDiff = FB.Tec.menorDiff(M.minDiff, cfg.diff); }
+  function premiar(kind, M) {
+    var campeao = kind === 'liga' ? (M.round >= M.rounds.length ? standings(M)[0].k : null) : M.champion;
+    if (campeao === M.user) FB.Tec.premiar({ comp: kind, time: M.user, nome: team(M.user).name, diff: M.minDiff || M.diff });
+  }
+  // escolha da formação; a Personalizada abre a prancheta
+  function escolherForm(v, key, atual, fn) {
+    if (v !== FB.Tatica.PERS) return fn(v);
+    FB.Tatica.abrir([{ lado: 0, time: team(key), form: atual }], function (l, f) { fn(f); });
   }
 
   /* ---------- tela de novo torneio (escolha do time) ---------- */
@@ -76,7 +91,7 @@ FB.Comp = (function () {
       '<section class="opts">' +
       (kind === 'liga' ? '<div class="row"><label>Formato</label>' + seg('sTurns', [[1, 'Turno único (19 rodadas)'], [2, 'Turno e returno (38 rodadas)']], setup.turns) + '</div>' : '') +
       '<div class="row"><label>Dificuldade</label>' + seg('sDiff', DIFFS, setup.diff) + '</div>' +
-      '<div class="row"><label>Formação</label>' + seg('sForm', FORMS().map(function (f) { return [f, f]; }), setup.form) + '</div>' +
+      '<div class="row"><label>Formação</label>' + seg('sForm', FB.Tatica.nomes().map(function (f) { return [f, f]; }), setup.form) + '</div>' +
       '<div class="row"><label>Gol só vale com "Prepare-se"</label>' + seg('sRule', [['on', 'Sim (regra oficial)'], ['off', 'Não']], setup.ruleShot ? 'on' : 'off') + '</div>' +
       '</section>' +
       '<section class="picker" style="margin-top:14px"><div class="pk-title">Escolha seu time</div><div class="pk-grid wide">' + grid + '</div></section>' +
@@ -85,7 +100,7 @@ FB.Comp = (function () {
     var bind = function (id, fn) { Array.prototype.forEach.call(box.querySelectorAll('#' + id + ' button'), function (b) { b.onclick = function () { fn(b.dataset.v); renderSetup(kind); }; }); };
     bind('sTurns', function (v) { setup.turns = Number(v); });
     bind('sDiff', function (v) { setup.diff = v; });
-    bind('sForm', function (v) { setup.form = v; });
+    bind('sForm', function (v) { escolherForm(v, setup.user, setup.form, function (f) { setup.form = f; renderSetup(kind); }); });
     bind('sRule', function (v) { setup.ruleShot = v === 'on'; });
     Array.prototype.forEach.call(box.querySelectorAll('[data-team]'), function (b) { b.onclick = function () { FB.Sound.init(); FB.Sound.click(); setup.user = b.dataset.team; renderSetup(kind); }; });
     $('cBack').onclick = back;
@@ -100,9 +115,16 @@ FB.Comp = (function () {
   function diffRow(data) {
     return '<div class="row diff-row"><label>Dificuldade</label><div class="seg" id="hubDiff">' + DIFFS.map(function (o) {
       return '<button data-v="' + o[0] + '" class="' + (data.diff === o[0] ? 'on' : '') + '">' + o[1] + '</button>';
-    }).join('') + '</div></div>';
+    }).join('') + '</div></div><button class="ghost" id="hubForm">📋 Tática: ' + esc(data.form) + '</button>';
   }
   function bindDiff(kind) {
+    if ($('hubForm')) $('hubForm').onclick = function () {
+      var M = load(kind); if (!M) return;
+      FB.Tatica.abrir([{ lado: 0, time: team(M.user), form: M.form }], function (l, f) {
+        var X = load(kind); if (!X) return;
+        X.form = f; save(kind, X); $('hubForm').textContent = '📋 Tática: ' + f;
+      });
+    };
     var bs = document.querySelectorAll('#hubDiff button');
     Array.prototype.forEach.call(bs, function (b) {
       b.onclick = function () {
@@ -226,10 +248,11 @@ FB.Comp = (function () {
       M.results[M.round + '-' + ug.i] = home ? [s[0], s[1]] : [s[1], s[0]];
       M.rounds[M.round].forEach(function (g, i) { if (i !== ug.i) M.results[M.round + '-' + i] = simScore(); });
       M.round++;
-      save('liga', M); recordVagas();
+      anotar(M, cfg);
+      save('liga', M); premiar('liga', M); recordVagas();
     };
     cfg.onContinue = renderLeague;
-    playMatch(cfg);
+    playMatch(cfg, 'liga');
   }
 
   /* ================= COPA DO BRASIL (mata-mata) ================= */
@@ -342,10 +365,11 @@ FB.Comp = (function () {
       decide(mt, M.phase);
       simLeg(M, mt);
       advance(M);
-      save('copa', M); recordVagas();
+      anotar(M, cfg);
+      save('copa', M); premiar('copa', M); recordVagas();
     };
     cfg.onContinue = renderCup;
-    playMatch(cfg);
+    playMatch(cfg, 'copa');
   }
 
   /* ================= VAGAS (Brasileirão / Copa do Brasil -> Libertadores -> Mundial) ================= */
@@ -558,7 +582,7 @@ FB.Comp = (function () {
     var seg = function (id, list, cur) { return '<div class="seg" id="' + id + '">' + list.map(function (o) { return '<button data-v="' + o[0] + '" class="' + (cur === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>'; };
     var box = show(head + '<section class="opts">' +
       '<div class="row"><label>Dificuldade</label>' + seg('sDiff', DIFFS, setup.diff) + '</div>' +
-      '<div class="row"><label>Formação</label>' + seg('sForm', FORMS().map(function (f) { return [f, f]; }), setup.form) + '</div>' +
+      '<div class="row"><label>Formação</label>' + seg('sForm', FB.Tatica.nomes().map(function (f) { return [f, f]; }), setup.form) + '</div>' +
       '<div class="row"><label>Gol só vale com "Prepare-se"</label>' + seg('sRule', [['on', 'Sim (regra oficial)'], ['off', 'Não']], setup.ruleShot ? 'on' : 'off') + '</div></section>' +
       '<section class="picker" style="margin-top:14px"><div class="pk-title">Seu time classificado</div><div class="pk-grid wide">' + clubs.map(function (k) {
         return '<button class="pk-team' + (setup.user === k ? ' on' : '') + '" data-team="' + k + '"><i data-chip="' + k + '" data-size="36"></i><span>' + esc(team(k).name) + '</span></button>';
@@ -566,7 +590,7 @@ FB.Comp = (function () {
       '<div class="play-row"><button class="ghost" id="cBack">Voltar</button><button class="big" id="cStart">Sortear grupos ▶</button></div>');
     var bind = function (id, fn) { Array.prototype.forEach.call(box.querySelectorAll('#' + id + ' button'), function (b) { b.onclick = function () { fn(b.dataset.v); renderIntlSetup(kind); }; }); };
     bind('sDiff', function (v) { setup.diff = v; });
-    bind('sForm', function (v) { setup.form = v; });
+    bind('sForm', function (v) { escolherForm(v, setup.user, setup.form, function (f) { setup.form = f; renderIntlSetup(kind); }); });
     bind('sRule', function (v) { setup.ruleShot = v === 'on'; });
     Array.prototype.forEach.call(box.querySelectorAll('[data-team]'), function (b) { b.onclick = function () { setup.user = b.dataset.team; renderIntlSetup(kind); }; });
     $('cBack').onclick = back;
@@ -665,10 +689,11 @@ FB.Comp = (function () {
         if (res.pens) t.pens = n.isA ? res.pens.slice() : [res.pens[1], res.pens[0]];
         koDecide(X, t); koSim(X, t); koAdvance(X);
       }
-      settle(X); save(kind, X);
+      anotar(X, cfg);
+      settle(X); save(kind, X); premiar(kind, X);
     };
     cfg.onContinue = function () { renderIntl(kind); };
-    playMatch(cfg);
+    playMatch(cfg, kind);
   }
 
   /* ---------- entrada ---------- */
@@ -685,5 +710,5 @@ FB.Comp = (function () {
     startSetup(kind);
   }
 
-  return { open: open };
+  return { open: open, paintChips: paintChips };
 })();

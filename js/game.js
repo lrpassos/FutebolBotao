@@ -86,9 +86,10 @@ FB.Game = (function () {
   function newStats() { return [0, 1].map(function () { return { gols: 0, chutes: 0, defesas: 0, toques: 0, faltas: 0 }; }); }
 
   function setupWorld(kick) {
+    G.novaTatica = [false, false];   // a saída de bola já usa a formação atual
     var w = new FB.World();
     for (var t = 0; t < 2; t++) {
-      var form = FB.FORMATIONS[G.cfg.forms[t]] || FB.FORMATIONS['4-4-2'];
+      var form = FB.Tatica.pontos(G.cfg.forms[t], t);
       var best = -1, bestScore = -1;
       for (var i = 0; i < form.length; i++) {
         var fx = form[i][0], fy = form[i][1];
@@ -122,7 +123,7 @@ FB.Game = (function () {
     G.session++;
     G.paused = false; G.particles = []; G.slowT = 0; G.timeScale = 1;
     G.clock = cfg.time ? cfg.time * 60 : null; G.timeUp = false; G.ballDead = true;
-    G.shootout = null; G.reported = false; G.extra = false;
+    G.shootout = null; G.reported = false; G.logged = false; G.extra = false;
     G.kDown = [0, 0]; G.restart = null; G.refT = 0;
     $('ref').classList.add('hidden');
     G.running = true;
@@ -132,6 +133,7 @@ FB.Game = (function () {
     $('pause').classList.add('hidden');
     $('goalBanner').classList.add('hidden');
     fillScoreboard();
+    FB.Bateria.tocar();
     kickoff(0, true);
   }
 
@@ -309,7 +311,7 @@ FB.Game = (function () {
     S.goal();
     var own = m && scorer !== m.team;
     var bn = $('goalBanner');
-    bn.innerHTML = (own ? 'GOL CONTRA!' : 'GOOOL!') + '<small>' + G.teams[scorer].name + '</small>';
+    bn.innerHTML = (own ? 'GOL CONTRA!' : 'GOOOL!') + '<small>' + G.teams[scorer].name + '</small>' + (scorer === 0 ? FB.Tec.noGol(G.teams[0]) : '');
     bn.style.setProperty('--c1', G.teams[scorer].colors[0]);
     bn.classList.remove('hidden');
     confetti(side, scorer);
@@ -532,6 +534,43 @@ FB.Game = (function () {
     G.placed = [];
     G.gkBall = null;
     if (kind !== 'falta' && kind !== 'lateral') G.foulCircle = null;
+    if (kind !== 'falta') for (var t = 0; t < 2; t++) if (G.novaTatica[t]) arrumar(t);
+  }
+
+  /* ---------- tática trocada na pausa ---------- */
+  // põe o time na formação atual; o bloco fica mais adiantado quando a bola está no ataque
+  function arrumar(t) {
+    G.novaTatica[t] = false;
+    var pts = FB.Tatica.pontos(G.cfg.forms[t], t), ball = G.world.ball;
+    var adv = Math.max(0, Math.min(1, (t === 0 ? ball.x : W - ball.x) / W)), prof = W * (0.5 + 0.35 * adv);
+    var meus = G.world.bodies.filter(function (b) { return !b.isBall && b.team === t; });
+    meus.forEach(function (b) { b.x = b.y = -9999; b.vx = b.vy = 0; });   // sai do caminho enquanto os outros são colocados
+    meus.forEach(function (b) {
+      var p = pts[b.num - 2], x = t === 0 ? p[0] * prof : W - p[0] * prof, y = p[1] * H;
+      // time que não vai cobrar respeita a distância da bola
+      if (t !== G.turn && Math.hypot(x - ball.x, y - ball.y) < WALL_D + 1) putAway(b, ball.x, ball.y, WALL_D + 4, Math.atan2(y - ball.y, x - ball.x));
+      else putFree(b, x, y);
+    });
+  }
+  function mudarTatica(t, form) {
+    G.cfg.forms[t] = form;
+    if (t === 0 && G.cfg.onForm) G.cfg.onForm(form); else if (!G.cfg.onForm) FB.Menu.setForm(t, form);
+    G.novaTatica[t] = true;
+    // bola parada e vez de uma pessoa: entra na hora
+    if (G.state !== 'aim' || !G.ballDead || !G.human[G.turn] || G.announced || G.penaltyKicker || G.shootout || G.setPiece === 'falta') return false;
+    if (G.setPiece) { arrumar(t); if (t === G.turn && G.gkBall === null) { G.placed = []; G.placeMode = true; } }
+    else setupWorld(G.turn);
+    return true;
+  }
+  function abrirTatica() {
+    var lados = [0, 1].filter(function (t) { return G.human[t]; }).map(function (t) { return { lado: t, time: G.teams[t], form: G.cfg.forms[t] }; });
+    var ja = true, falta = lados.length;
+    FB.Tatica.abrir(lados, function (t, form) {
+      ja = mudarTatica(t, form) && ja;
+      if (--falta) return;
+      pause(false); G.drag = null; updateHUD();
+      toast(ja ? 'Tática nova em campo!' : 'Tática nova entra na próxima bola parada.', 2600);
+    });
   }
   // lateral, escanteio e tiro de meta: pode mover 2 jogadores; falta: só o cobrador
   function placeMax() { return G.setPiece === 'lateral' || G.setPiece === 'escanteio' || G.setPiece === 'tiro' ? 2 : 1; }
@@ -804,6 +843,13 @@ FB.Game = (function () {
     // torneio: registra o resultado na hora (fica salvo)
     var tour = typeof G.cfg.onEnd === 'function';
     if (tour && !G.reported) { G.reported = true; G.cfg.onEnd({ score: G.score.slice(), pens: pens, extra: G.extra }); }
+    // estatísticas do técnico: só jogos contra o computador
+    if (G.cfg.mode === '1p' && !G.logged) {
+      G.logged = true;
+      FB.Tec.registrar({ time: G.cfg.teams[0].cat + ':' + G.cfg.teams[0].idx, adversario: G.teams[1].name, gp: G.score[0], gc: G.score[1], win: win, diff: G.cfg.diff, st: G.stats[0] });
+    }
+    FB.Tec.fim(win, G.teams[0]);
+    FB.Bateria.parar();
     $('btnRematch').textContent = tour ? 'Continuar' : 'Revanche';
     $('btnMenu').classList.toggle('hidden', tour);
     var st = G.stats, tot = (st[0].toques + st[1].toques) || 1;
@@ -1048,6 +1094,7 @@ FB.Game = (function () {
       c.clearRect(0, 0, 64, 64);
       R.drawButton(c, 30, 30, 26, tm, 0, 0);
     }
+    FB.Tec.placar(G.teams[0]);
     $('goalTarget').textContent = G.cfg.label || (G.cfg.goals < 99 ? 'Meta: ' + G.cfg.goals + ' gols' : '');
     updateClock();
   }
@@ -1383,9 +1430,12 @@ FB.Game = (function () {
     G.paused = on;
     $('pause').classList.toggle('hidden', !on);
     $('btnSound').textContent = S.isOn() ? '🔊 Som: ligado' : '🔇 Som: desligado';
+    $('btnBateria').textContent = FB.Bateria.rotulo();
+    $('btnTatica').disabled = !!G.shootout;
   }
 
   function quit() {
+    FB.Bateria.parar();
     G.running = false; G.session++; G.world = null; G.paused = false; G.particles = [];
     $('hud').classList.add('hidden');
     $('pause').classList.add('hidden');
@@ -1461,6 +1511,8 @@ FB.Game = (function () {
     document.addEventListener('keydown', function (e) { if (e.key === 'g' || e.key === 'G') tiltKeeper(); });
     $('btnPause').addEventListener('click', function () { pause(true); });
     $('btnResume').addEventListener('click', function () { pause(false); });
+    $('btnTatica').addEventListener('click', function () { S.click(); abrirTatica(); });
+    $('btnBateria').addEventListener('click', function () { S.init(); FB.Bateria.trocar(); pause(true); });
     $('btnSound').addEventListener('click', function () { S.toggle(); pause(true); });
     $('btnQuit').addEventListener('click', function () {
       // no torneio volta para a tela do torneio (a partida abandonada não conta)

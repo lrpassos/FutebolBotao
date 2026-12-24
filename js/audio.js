@@ -68,6 +68,7 @@ FB.Sound = (function () {
   return {
     init: init,
     isOn: function () { return enabled; },
+    audio: function () { return ac ? { ac: ac, master: master } : null; },   // usado pela bateria
     toggle: function () {
       enabled = !enabled;
       try { localStorage.setItem('fb-sound', enabled ? 'on' : 'off'); } catch (e) { }
