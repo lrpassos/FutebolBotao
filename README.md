@@ -4,7 +4,7 @@
 
 <br><br>
 
-<a href="https://futebolbotao.vercel.app/"><img src="https://img.shields.io/badge/▶_JOGAR_AGORA-ff7a1a?style=for-the-badge" alt="Jogar agora" height="56"></a>
+<a href="https://futebolbotao.vercel.app/"><img src="docs/jogar.png" alt="Jogar agora" width="340"></a>
 
 **[futebolbotao.vercel.app](https://futebolbotao.vercel.app/)**
 
@@ -33,7 +33,7 @@
 Puxe o botão para trás, como um estilingue, mire e solte. Quanto mais puxar, mais forte. Seu time tem **até 3 toques** seguidos na bola e, antes de chutar a gol, precisa avisar: **Prepare-se!** O adversário ganha 10 segundos para posicionar o goleiro.
 
 ```mermaid
-flowchart LR
+flowchart TD
     A([👆 Puxa e solta]) --> B{Tocou<br>na bola?}
     B -- Não --> T([🔁 Vez do adversário])
     B -- "Bateu antes<br>no adversário" --> F([🟨 Falta])
@@ -175,6 +175,7 @@ Sem framework, sem compilação e sem biblioteca. A física, os desenhos, a inte
 | `js/tema.js` | Troca de tema |
 | `js/menu.js` e `js/main.js` | Menu e início do jogo |
 | `js/versao.js` | Número da versão e novidades |
+| `js/cafe.js` e `pix-qr.svg` | Cafezinho do Craque (Pix) |
 | `js/app.js`, `sw.js` e `manifest.json` | App instalável e uso sem internet |
 | `docs/` | Imagens deste README |
 
@@ -194,6 +195,22 @@ Arquivo novo no jogo também precisa entrar na lista do `sw.js`, para funcionar 
 </details>
 
 ---
+
+<div align="center">
+
+### ☕ Cafezinho do Craque
+
+Gostou do jogo? Pague um café por Pix, com o valor que quiser.
+
+<img src="pix-qr.svg" width="200" alt="QR Code do Pix">
+
+**Pix Copia e Cola:**
+
+</div>
+
+```text
+00020126580014br.gov.bcb.pix01361d489809-2c6d-4cfd-b345-2b5568af098e5204000053039865802BR5925LUIZ ROGERIO P DOS SANTOS6014CRUZ DAS ALMAS62070503***6304EE59
+```
 
 <div align="center">
 

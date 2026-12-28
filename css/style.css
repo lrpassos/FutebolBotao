@@ -332,6 +332,24 @@ body.fv.phone #prepTimer { width: 32px; height: 32px; font-size: 16px; }
 body.phone.fv #toast { top: 46%; width: max-content; }
 /* tela cheia larga: dica em cima e comandos embaixo, meio livre para o Prepare-se */
 body.side-hud #hint { margin-bottom: auto; }
+/* Cafezinho do Craque: botão do rodapé e janela do Pix (vale nos dois temas) */
+.cafe-row { text-align: center; margin-top: 12px; }
+#btnCafe { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; }
+.xicara { width: 30px; height: 30px; flex: none; }
+.xicara .corpo { transform-origin: 31px 57px; animation: xicara-balanca 4s ease-in-out infinite; }
+.xicara .fumaca path { opacity: 0; animation: xicara-fumaca 2.4s ease-out infinite; }
+.xicara .fumaca path:nth-child(2) { animation-delay: .5s; }
+.xicara .fumaca path:nth-child(3) { animation-delay: 1s; }
+@keyframes xicara-fumaca { 0% { opacity: 0; transform: translateY(6px); } 40% { opacity: .85; } 100% { opacity: 0; transform: translateY(-8px); } }
+@keyframes xicara-balanca { 0%, 70%, 100% { transform: rotate(0); } 76%, 88% { transform: rotate(-6deg); } 82%, 94% { transform: rotate(6deg); } }
+@media (prefers-reduced-motion: reduce) { .xicara .corpo, .xicara .fumaca path { animation: none; } .xicara .fumaca path { opacity: .7; } }
+#cafe .card { text-align: center; justify-items: center; grid-auto-rows: max-content; }
+#cafe .xicara { width: 72px; height: 72px; display: block; margin: 0 auto; }
+#cafe h2 { font-size: 24px; }
+#cafe p { margin: 0; font-size: 14px; line-height: 1.4; }
+#cafe img { display: block; margin: 0 auto; border-radius: 10px; background: #fff; }
+#cafe textarea { font: 12px/1.4 Consolas, monospace; width: 100%; padding: 8px; border-radius: 10px; border: 1px solid rgba(255,255,255,.4); background: rgba(0,0,0,.35); color: #fff; resize: none; user-select: text; -webkit-user-select: text; word-break: break-all; }
+#cafe .big { font-size: 17px; padding: 12px 20px; width: 100%; }
 /* crédito logo abaixo da versão (vale nos dois temas) */
 .credito { text-align: center; font-size: 12px; opacity: .75; margin: 2px 0 0; }
 /* versão no rodapé, tema clássico (o futurista tem o seu) */

@@ -2,7 +2,7 @@
 var CACHE = 'fb-jogo';
 var ARQUIVOS = ['./', 'manifest.json', 'logo.svg', 'logo.png', 'icone-192.png', 'icone-512.png', 'css/style.css', 'css/futuro.css',
   'js/teams.js', 'js/physics.js', 'js/audio.js', 'js/bateria.js', 'js/tatica.js', 'js/tecnico.js', 'js/render.js', 'js/render-classico.js',
-  'js/tema.js', 'js/ai.js', 'js/game.js', 'js/comp.js', 'js/menu.js', 'js/versao.js', 'js/app.js', 'js/main.js'];
+  'js/tema.js', 'js/ai.js', 'js/game.js', 'js/comp.js', 'js/menu.js', 'js/versao.js', 'js/cafe.js', 'pix-qr.svg', 'js/app.js', 'js/main.js'];
 var ESPERA = 4000;   // ms
 
 self.addEventListener('install', function (e) {
