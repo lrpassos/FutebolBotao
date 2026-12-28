@@ -332,6 +332,8 @@ body.fv.phone #prepTimer { width: 32px; height: 32px; font-size: 16px; }
 body.phone.fv #toast { top: 46%; width: max-content; }
 /* tela cheia larga: dica em cima e comandos embaixo, meio livre para o Prepare-se */
 body.side-hud #hint { margin-bottom: auto; }
+/* crédito logo abaixo da versão (vale nos dois temas) */
+.credito { text-align: center; font-size: 12px; opacity: .75; margin: 2px 0 0; }
 /* versão no rodapé, tema clássico (o futurista tem o seu) */
 .ver { background: none; text-align: center; font-size: 13px; padding: 0; margin: 4px auto 0; max-width: 640px; }
 .ver summary { display: inline-block; list-style: none; padding: 10px 14px; text-decoration: underline; text-underline-offset: 3px; }
